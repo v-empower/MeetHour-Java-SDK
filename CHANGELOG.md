@@ -50,6 +50,12 @@ All notable changes to this SDK are documented here. The project follows [Semant
   uses the OAuth `error` as its code when there is no `code`.
 - `addContactsToGroup` and `removeContactsFromGroup` send `contact_id` as a list; a single id is wrapped.
 
+### Removed
+- Visitors mode is no longer a meeting option. `enable_visitors_mode`, `visitors_toggle_mode` and
+  `visitors_auto_promote` are gone from the `scheduleMeeting` and `editMeeting` catalogue entries and method docs.
+  The API still accepts them, but ignores them. The 1.0.x request types never had them, so no public signature
+  changes. Webinar `setup.visitors` and `allow_join_before_host` are unchanged.
+
 ### Deprecated
 - `ApiServices` and its methods; each names its `MeetHourClient` replacement. They keep working as before.
 

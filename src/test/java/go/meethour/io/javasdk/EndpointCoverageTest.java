@@ -135,6 +135,18 @@ class EndpointCoverageTest {
         assertTrue(exposed.isEmpty(), "Private endpoints exposed: " + new HashSet<>(exposed));
     }
 
+    @Test
+    void meetingsNoLongerOfferVisitorsMode() {
+        for (String name : new String[] {"scheduleMeeting", "editMeeting"}) {
+            Endpoint ep = Endpoints.get(name);
+            for (String field : new String[] {"enable_visitors_mode", "visitors_toggle_mode", "visitors_auto_promote"}) {
+                assertTrue(!ep.accepts(field), name + " still lists " + field);
+            }
+            assertTrue(ep.getName().equals("scheduleMeeting") || ep.accepts("allow_join_before_host"),
+                    "editMeeting keeps allow_join_before_host");
+        }
+    }
+
     private static List<String> strings(JsonArray a) {
         List<String> out = new ArrayList<>();
         a.forEach(x -> out.add(x.getAsString()));

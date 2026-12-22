@@ -302,6 +302,43 @@ class MeetHourClientTest {
     }
 
     @Test
+    void legacyEditMeetingSendsTheApiFieldNames() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().accessToken("t").build();
+        EditMeeting edit = new EditMeeting("MH1").setMeetingName("Sync").setMeetingDate("30-12-2026")
+                .setMeetingTime("10:00").setMeetingMeridiem("AM").setDurationHr(1).setDurationMin(30)
+                .setTimezone("UTC").setIsShowPortal(1).setEnablePreRegistration(0).setIsRecurring(1)
+                .setRecurringType("weekly").setRepeatInterval(2).setEndBy("date").setEndDateTime("2027-01-31")
+                .setMeetingAgenda("Plan").setMeetingTopic("Q1").setOldAttend(List.of(4));
+
+        client.meetings().editMeeting(edit);
+
+        RecordedRequest r = take();
+        assertEquals("/api/v1.2/meeting/editmeeting", r.getPath());
+        JsonObject b = body(r);
+        for (String key : Endpoints.get("editMeeting").getRequired()) {
+            assertTrue(b.has(key), "missing " + key);
+        }
+        assertEquals(1, b.get("duration_hr").getAsInt());
+        assertEquals(30, b.get("duration_min").getAsInt());
+        assertEquals(1, b.get("is_show_portal").getAsInt());
+        assertEquals(0, b.get("enable_pre_registration").getAsInt());
+        assertEquals(1, b.get("is_recurring").getAsInt());
+        assertEquals("weekly", b.get("recurring_type").getAsString());
+        assertEquals(2, b.get("repeat_interval").getAsInt());
+        assertEquals("date", b.get("endBy").getAsString());
+        assertEquals("2027-01-31", b.get("end_date_time").getAsString());
+        assertEquals("Plan", b.get("meeting_agenda").getAsString());
+        assertEquals("Q1", b.get("meeting_topic").getAsString());
+        assertEquals(1, b.getAsJsonArray("old_attend").size());
+        Endpoint ep = Endpoints.get("editMeeting");
+        for (String key : b.keySet()) {
+            assertTrue(ep.accepts(key), "editMeeting does not take " + key);
+        }
+        assertEquals(1, edit.getDurationHr());
+    }
+
+    @Test
     void jsonObjectAndStringParametersAreAccepted() throws Exception {
         server.enqueue(json(200, "{\"success\":true}"));
         server.enqueue(json(200, "{\"success\":true}"));

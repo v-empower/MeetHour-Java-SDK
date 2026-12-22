@@ -138,7 +138,7 @@ public class ScheduleMeetingType {
         if (endBy != null)
             scheduleMeeting.put("endBy", endBy);
         if (end_date_time != null)
-            scheduleMeeting.put("endDateTime", end_date_time);
+            scheduleMeeting.put("end_date_time", end_date_time);
         if (end_times != null)
             scheduleMeeting.put("end_times", end_times);
         if (groups != null)

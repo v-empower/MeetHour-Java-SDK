@@ -6,6 +6,10 @@ import java.util.Map;
 
 import com.google.gson.Gson;
 
+/**
+ * Request body for {@code meeting/editmeeting}. {@link #prepare()} sends the API's field names
+ * ({@code duration_hr}, {@code is_show_portal}, {@code end_date_time}, ...); fields left null are not sent.
+ */
 public class EditMeeting {
     private  String meeting_id;
     private String meeting_name;
@@ -40,6 +44,226 @@ public class EditMeeting {
 
     public EditMeeting(String meeting_id) {
         this.meeting_id = meeting_id;
+    }
+
+    public String getMeetingId() {
+        return meeting_id;
+    }
+
+    public EditMeeting setMeetingName(String meeting_name) {
+        this.meeting_name = meeting_name;
+        return this;
+    }
+
+    public String getMeetingName() {
+        return meeting_name;
+    }
+
+    public EditMeeting setAgenda(String agenda) {
+        this.agenda = agenda;
+        return this;
+    }
+
+    public String getAgenda() {
+        return agenda;
+    }
+
+    public EditMeeting setPasscode(String passcode) {
+        this.passcode = passcode;
+        return this;
+    }
+
+    public String getPasscode() {
+        return passcode;
+    }
+
+    public EditMeeting setMeetingDate(String meeting_date) {
+        this.meeting_date = meeting_date;
+        return this;
+    }
+
+    public String getMeetingDate() {
+        return meeting_date;
+    }
+
+    public EditMeeting setMeetingMeridiem(String meeting_meridiem) {
+        this.meeting_meridiem = meeting_meridiem;
+        return this;
+    }
+
+    public String getMeetingMeridiem() {
+        return meeting_meridiem;
+    }
+
+    public EditMeeting setMeetingTime(String meeting_time) {
+        this.meeting_time = meeting_time;
+        return this;
+    }
+
+    public String getMeetingTime() {
+        return meeting_time;
+    }
+
+    public EditMeeting setDurationHr(Integer durationHr) {
+        this.durationHr = durationHr;
+        return this;
+    }
+
+    public Integer getDurationHr() {
+        return durationHr;
+    }
+
+    public EditMeeting setDurationMin(Integer durationMin) {
+        this.durationMin = durationMin;
+        return this;
+    }
+
+    public Integer getDurationMin() {
+        return durationMin;
+    }
+
+    public EditMeeting setTimezone(String timezone) {
+        this.timezone = timezone;
+        return this;
+    }
+
+    public String getTimezone() {
+        return timezone;
+    }
+
+    public EditMeeting setIsRecurring(Integer isRecurring) {
+        this.isRecurring = isRecurring;
+        return this;
+    }
+
+    public Integer getIsRecurring() {
+        return isRecurring;
+    }
+
+    public EditMeeting setRecurringType(String recurringType) {
+        this.recurringType = recurringType;
+        return this;
+    }
+
+    public String getRecurringType() {
+        return recurringType;
+    }
+
+    public EditMeeting setRepeatInterval(Integer repeatInterval) {
+        this.repeatInterval = repeatInterval;
+        return this;
+    }
+
+    public Integer getRepeatInterval() {
+        return repeatInterval;
+    }
+
+    public EditMeeting setAttend(List<Object> attend) {
+        this.attend = attend;
+        return this;
+    }
+
+    public List<Object> getAttend() {
+        return attend;
+    }
+
+    public EditMeeting setEnablePreRegistration(Integer enablePreRegistration) {
+        this.enablePreRegistration = enablePreRegistration;
+        return this;
+    }
+
+    public Integer getEnablePreRegistration() {
+        return enablePreRegistration;
+    }
+
+    public EditMeeting setEndBy(String endBy) {
+        this.endBy = endBy;
+        return this;
+    }
+
+    public String getEndBy() {
+        return endBy;
+    }
+
+    public EditMeeting setEndDateTime(String endDateTime) {
+        this.endDateTime = endDateTime;
+        return this;
+    }
+
+    public String getEndDateTime() {
+        return endDateTime;
+    }
+
+    public EditMeeting setGroups(List<Integer> groups) {
+        this.groups = groups;
+        return this;
+    }
+
+    public List<Integer> getGroups() {
+        return groups;
+    }
+
+    public EditMeeting setHostusers(List<Object> hostusers) {
+        this.hostusers = hostusers;
+        return this;
+    }
+
+    public List<Object> getHostusers() {
+        return hostusers;
+    }
+
+    public EditMeeting setInstructions(String instructions) {
+        this.instructions = instructions;
+        return this;
+    }
+
+    public String getInstructions() {
+        return instructions;
+    }
+
+    public EditMeeting setIsShowPortal(Integer isShowPortal) {
+        this.isShowPortal = isShowPortal;
+        return this;
+    }
+
+    public Integer getIsShowPortal() {
+        return isShowPortal;
+    }
+
+    public EditMeeting setMeetingAgenda(String meetingAgenda) {
+        this.meetingAgenda = meetingAgenda;
+        return this;
+    }
+
+    public String getMeetingAgenda() {
+        return meetingAgenda;
+    }
+
+    public EditMeeting setMeetingTopic(String meetingTopic) {
+        this.meetingTopic = meetingTopic;
+        return this;
+    }
+
+    public String getMeetingTopic() {
+        return meetingTopic;
+    }
+
+    public EditMeeting setOldAttend(List<Object> oldAttend) {
+        this.oldAttend = oldAttend;
+        return this;
+    }
+
+    public List<Object> getOldAttend() {
+        return oldAttend;
+    }
+
+    public EditMeeting setOptions(List<String> options) {
+        this.options = options;
+        return this;
+    }
+
+    public List<String> getOptions() {
+        return options;
     }
 
     /** {@code presentation_mode}: 1 on, 0 off, null not sent. Needs the Meet Hour portal release with this option; older servers ignore it. */
@@ -80,22 +304,22 @@ public class EditMeeting {
         editMeeting.put("meeting_name", meeting_name);
         editMeeting.put("meeting_time", meeting_time);
         editMeeting.put("passcode", passcode);
-        editMeeting.put("isShowPortal", isShowPortal);
+        editMeeting.put("is_show_portal", isShowPortal);
         editMeeting.put("timezone", timezone);
         if (attend != null)
             editMeeting.put("attend", attend);
         if (agenda != null)
             editMeeting.put("agenda", agenda);
         if (durationHr != null)
-            editMeeting.put("durationHr", durationHr);
+            editMeeting.put("duration_hr", durationHr);
         if (durationMin != null)
-            editMeeting.put("durationMin", durationMin);
+            editMeeting.put("duration_min", durationMin);
         if (enablePreRegistration != null)
-            editMeeting.put("enablePreRegistration", enablePreRegistration);
+            editMeeting.put("enable_pre_registration", enablePreRegistration);
         if (endBy != null)
             editMeeting.put("endBy", endBy);
         if (endDateTime != null)
-            editMeeting.put("endDateTime", endDateTime);
+            editMeeting.put("end_date_time", endDateTime);
         if (instructions != null)
             editMeeting.put("instructions", instructions);
         if (groups != null)
@@ -103,19 +327,19 @@ public class EditMeeting {
         if (hostusers != null)
             editMeeting.put("hostusers", hostusers);
         if (meetingAgenda != null)
-            editMeeting.put("meetingAgenda", meetingAgenda);
+            editMeeting.put("meeting_agenda", meetingAgenda);
         if (meetingTopic != null)
-            editMeeting.put("meetingTopic", meetingTopic);
+            editMeeting.put("meeting_topic", meetingTopic);
         if (oldAttend != null)
-            editMeeting.put("oldAttend", oldAttend);
+            editMeeting.put("old_attend", oldAttend);
         if (options != null)
             editMeeting.put("options", options);
         if (isRecurring != null)
-            editMeeting.put("isRecurring", isRecurring);
+            editMeeting.put("is_recurring", isRecurring);
         if (repeatInterval != null)
-            editMeeting.put("repeatInterval", repeatInterval);
+            editMeeting.put("repeat_interval", repeatInterval);
         if (recurringType != null)
-            editMeeting.put("recurringType", recurringType);
+            editMeeting.put("recurring_type", recurringType);
         if (presentationMode != null)
             editMeeting.put("presentation_mode", presentationMode);
         if (shareAudio != null)

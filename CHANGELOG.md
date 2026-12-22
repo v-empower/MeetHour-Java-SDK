@@ -34,6 +34,15 @@ All notable changes to this SDK are documented here. The project follows [Semant
 - Gson 2.15.0, org.json 20261213; tests on JUnit 5.14.5 (the last line that runs on Java 11) and MockWebServer 5.5.1.
 - `.gitignore` now ignores `.DS_Store`, `.env` and IDE files (no `.DS_Store` files were tracked).
 
+### Fixed
+- `EditMeeting` now sends the API's field names. It used to send `durationHr`, `durationMin`, `isShowPortal`,
+  `enablePreRegistration`, `endDateTime`, `meetingAgenda`, `meetingTopic`, `oldAttend`, `isRecurring`,
+  `repeatInterval` and `recurringType`, which the API never accepted, so `ApiServices.editmeeting` could not work.
+  It now sends `duration_hr`, `duration_min`, `is_show_portal`, `enable_pre_registration`, `end_date_time`,
+  `meeting_agenda`, `meeting_topic`, `old_attend`, `is_recurring`, `repeat_interval` and `recurring_type`.
+- `EditMeeting` had no way to set anything but `meeting_id`; it now has fluent setters and getters for every field.
+- `ScheduleMeetingType` sends `end_date_time` instead of `endDateTime`.
+
 ### Deprecated
 - `ApiServices` and its methods; each names its `MeetHourClient` replacement. They keep working as before.
 

@@ -60,28 +60,4 @@ public final class UtilityService extends BaseService {
     public JsonObject getTimezones() {
         return call("getTimezones", null);
     }
-
-    /**
-     * POST {@code /api/{apiVersion}/all-features} (no access token needed).
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject getAllFeatures(Map<String, ?> params) {
-        return call("getAllFeatures", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/all-features} (no access token needed).
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject getAllFeatures(Object request) {
-        return call("getAllFeatures", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/all-features} (no access token needed).
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject getAllFeatures() {
-        return call("getAllFeatures", null);
-    }
 }

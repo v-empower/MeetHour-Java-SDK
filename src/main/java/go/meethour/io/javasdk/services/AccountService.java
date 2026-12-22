@@ -246,62 +246,6 @@ public final class AccountService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/customer/sendemailverification}.
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject sendEmailVerification(Map<String, ?> params) {
-        return call("sendEmailVerification", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/sendemailverification}.
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject sendEmailVerification(Object request) {
-        return call("sendEmailVerification", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/sendemailverification}.
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject sendEmailVerification() {
-        return call("sendEmailVerification", null);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/sendsmsverificationcode}.
-     * <p>Required: {@code country_code}, {@code mobile}.<br>Optional: none.
-     */
-    public JsonObject sendSmsVerificationCode(Map<String, ?> params) {
-        return call("sendSmsVerificationCode", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/sendsmsverificationcode}.
-     * <p>Required: {@code country_code}, {@code mobile}.<br>Optional: none.
-     */
-    public JsonObject sendSmsVerificationCode(Object request) {
-        return call("sendSmsVerificationCode", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/verifysmsverificationcode}.
-     * <p>Required: {@code verification_code}.<br>Optional: none.
-     */
-    public JsonObject verifySmsVerificationCode(Map<String, ?> params) {
-        return call("verifySmsVerificationCode", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/verifysmsverificationcode}.
-     * <p>Required: {@code verification_code}.<br>Optional: none.
-     */
-    public JsonObject verifySmsVerificationCode(Object request) {
-        return call("verifySmsVerificationCode", request);
-    }
-
-    /**
      * POST {@code /api/{apiVersion}/customer/save_language_preference}.
      * <p>Required: {@code language}.<br>Optional: none.
      */

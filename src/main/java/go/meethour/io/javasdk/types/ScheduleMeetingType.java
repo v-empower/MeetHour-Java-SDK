@@ -33,7 +33,8 @@ public class ScheduleMeetingType {
     private List<String> options;
     private String recurring_type;
     private Integer repeat_interval;
-    private Integer weeklyWeekDays;
+    private Integer weeklyWeekDays; // kept for 1.0.x compatibility; sent as a one-item array
+    private List<Integer> weeklyWeekDaysList;
     private List<String> attend;
     private List<String> hostusers;
 
@@ -52,6 +53,29 @@ public class ScheduleMeetingType {
         this.options = options;
         this.attend = attend;
         this.hostusers = hostusers;
+    }
+
+    /**
+     * Weekdays for a weekly recurring meeting. The API takes an array, so a single day is sent as
+     * a one-item array.
+     */
+    public ScheduleMeetingType setWeeklyWeekDays(Integer weeklyWeekDay) {
+        this.weeklyWeekDays = weeklyWeekDay;
+        this.weeklyWeekDaysList = null;
+        return this;
+    }
+
+    /** Weekdays for a weekly recurring meeting, sent as {@code weeklyWeekDays: [...]}. */
+    public ScheduleMeetingType setWeeklyWeekDays(List<Integer> weeklyWeekDays) {
+        this.weeklyWeekDaysList = weeklyWeekDays;
+        return this;
+    }
+
+    public List<Integer> getWeeklyWeekDays() {
+        if (weeklyWeekDaysList != null) {
+            return weeklyWeekDaysList;
+        }
+        return weeklyWeekDays == null ? null : java.util.Collections.singletonList(weeklyWeekDays);
     }
 
     public String prepare() {
@@ -104,8 +128,10 @@ public class ScheduleMeetingType {
             scheduleMeeting.put("recurring_type", recurring_type);
         if (repeat_interval != null)
             scheduleMeeting.put("repeat_interval", repeat_interval);
-        if (weeklyWeekDays != null)
-            scheduleMeeting.put("weeklyWeekDays", weeklyWeekDays);
+        if (weeklyWeekDaysList != null)
+            scheduleMeeting.put("weeklyWeekDays", weeklyWeekDaysList);
+        else if (weeklyWeekDays != null)
+            scheduleMeeting.put("weeklyWeekDays", java.util.Collections.singletonList(weeklyWeekDays));
 
         Gson gson = new Gson();
         return gson.toJson(scheduleMeeting);

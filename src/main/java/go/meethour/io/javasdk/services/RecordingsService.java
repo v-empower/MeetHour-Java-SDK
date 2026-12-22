@@ -14,22 +14,6 @@ public final class RecordingsService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/customer/recordsettings}.
-     * <p>Required: {@code meeting_id}.<br>Optional: {@code filter_by}.
-     */
-    public JsonObject getRecordingSettings(Map<String, ?> params) {
-        return call("getRecordingSettings", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/recordsettings}.
-     * <p>Required: {@code meeting_id}.<br>Optional: {@code filter_by}.
-     */
-    public JsonObject getRecordingSettings(Object request) {
-        return call("getRecordingSettings", request);
-    }
-
-    /**
      * POST {@code /api/{apiVersion}/customer/videorecordinglist}.
      * <p>Required: none.<br>Optional: {@code filter_by}, {@code filter_by_subscription_id}, {@code limit}, {@code meeting_id}, {@code page}.
      */

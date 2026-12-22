@@ -67,38 +67,6 @@ public final class AuthService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/register} (no access token needed).
-     * <p>Required: {@code country}, {@code country_code}, {@code email}, {@code mobile}, {@code name}, {@code password}, {@code timezone}.<br>Optional: {@code data}, {@code device_token}, {@code device_type}, {@code strip_details}, {@code subscription}.
-     */
-    public JsonObject register(Map<String, ?> params) {
-        return call("register", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/register} (no access token needed).
-     * <p>Required: {@code country}, {@code country_code}, {@code email}, {@code mobile}, {@code name}, {@code password}, {@code timezone}.<br>Optional: {@code data}, {@code device_token}, {@code device_type}, {@code strip_details}, {@code subscription}.
-     */
-    public JsonObject register(Object request) {
-        return call("register", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/social_login} (no access token needed).
-     * <p>Required: {@code device_token}, {@code device_type}, {@code email}, {@code login_by}, {@code name}, {@code social_unique_id}.<br>Optional: {@code country}, {@code country_code}, {@code data}, {@code mobile}, {@code strip_details}, {@code subscription}, {@code timezone}.
-     */
-    public JsonObject socialLogin(Map<String, ?> params) {
-        return call("socialLogin", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/social_login} (no access token needed).
-     * <p>Required: {@code device_token}, {@code device_type}, {@code email}, {@code login_by}, {@code name}, {@code social_unique_id}.<br>Optional: {@code country}, {@code country_code}, {@code data}, {@code mobile}, {@code strip_details}, {@code subscription}, {@code timezone}.
-     */
-    public JsonObject socialLogin(Object request) {
-        return call("socialLogin", request);
-    }
-
-    /**
      * POST {@code /api/{apiVersion}/forgotpassword} (no access token needed).
      * <p>Required: {@code client_id}, {@code client_secret}, {@code email}.<br>Optional: none.
      */

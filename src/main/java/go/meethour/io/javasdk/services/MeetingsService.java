@@ -206,46 +206,6 @@ public final class MeetingsService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/meeting/totalparticipants}.
-     * <p>Required: none.<br>Optional: {@code meeting_id}.
-     */
-    public JsonObject totalParticipants(Map<String, ?> params) {
-        return call("totalParticipants", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/meeting/totalparticipants}.
-     * <p>Required: none.<br>Optional: {@code meeting_id}.
-     */
-    public JsonObject totalParticipants(Object request) {
-        return call("totalParticipants", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/meeting/totalparticipants}.
-     * <p>Required: none.<br>Optional: {@code meeting_id}.
-     */
-    public JsonObject totalParticipants() {
-        return call("totalParticipants", null);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/meeting/moderatoroptions}.
-     * <p>Required: {@code meeting_id}.<br>Optional: {@code ALLOW_GUEST}, {@code ALLOW_JOIN_BEFORE_HOST}, {@code AUTO_CAPTION_ON_RECORDING}, {@code AUTO_START_LIVESTREAMING}, {@code AUTO_START_RECORDING}, {@code AUTO_START_TRANSCRIBE}, {@code BREAKOUT_ROOMS_ALLOWED}, {@code CHAT_PRESERVE}, {@code CHAT_RESTORE}, {@code CP_CONNECT}, {@code DISABLE_JOIN_LEAVE_NOTIFICATIONS}, {@code DISABLE_SCREEN_SHARING_FOR_GUEST}, {@code DONOR_BOX}, {@code ENABLE_BREAKOUT_ROOMS}, {@code ENABLE_EMBEED_MEETING}, {@code ENABLE_LIVESTREAM}, {@code ENABLE_LOBBY}, {@code ENABLE_RECORDING}, {@code ENABLE_TRANSCRIPTION_MODE}, {@code ENABLE_VISITORS_MODE}, {@code FOCUS_MODE}, {@code FORCE_MUTE_PARTICIPANTS}, {@code FORCE_VIDEO_MUTE_PARTICIPANTS}, {@code HIDE_PARTICIPANT_DETAILS_VISIBILITY_CALENDAR_INVITE}, {@code JOIN_ANYTIME}, {@code LIVEPAD}, {@code MUTE_PARTICIPANTS}, {@code RECORDING_CONSENT_DIALOG}, {@code TRANSCRIPTION_QUOTA_EXCEEDED}, {@code VIDEO_MUTE_PARTICIPANTS}, {@code VISITORS_AUTO_PROMOTE}, {@code VISITORS_TOGGLE_MODE}, {@code WHITE_BOARD}, {@code disabledSounds}.
-     */
-    public JsonObject moderatorOptions(Map<String, ?> params) {
-        return call("moderatorOptions", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/meeting/moderatoroptions}.
-     * <p>Required: {@code meeting_id}.<br>Optional: {@code ALLOW_GUEST}, {@code ALLOW_JOIN_BEFORE_HOST}, {@code AUTO_CAPTION_ON_RECORDING}, {@code AUTO_START_LIVESTREAMING}, {@code AUTO_START_RECORDING}, {@code AUTO_START_TRANSCRIBE}, {@code BREAKOUT_ROOMS_ALLOWED}, {@code CHAT_PRESERVE}, {@code CHAT_RESTORE}, {@code CP_CONNECT}, {@code DISABLE_JOIN_LEAVE_NOTIFICATIONS}, {@code DISABLE_SCREEN_SHARING_FOR_GUEST}, {@code DONOR_BOX}, {@code ENABLE_BREAKOUT_ROOMS}, {@code ENABLE_EMBEED_MEETING}, {@code ENABLE_LIVESTREAM}, {@code ENABLE_LOBBY}, {@code ENABLE_RECORDING}, {@code ENABLE_TRANSCRIPTION_MODE}, {@code ENABLE_VISITORS_MODE}, {@code FOCUS_MODE}, {@code FORCE_MUTE_PARTICIPANTS}, {@code FORCE_VIDEO_MUTE_PARTICIPANTS}, {@code HIDE_PARTICIPANT_DETAILS_VISIBILITY_CALENDAR_INVITE}, {@code JOIN_ANYTIME}, {@code LIVEPAD}, {@code MUTE_PARTICIPANTS}, {@code RECORDING_CONSENT_DIALOG}, {@code TRANSCRIPTION_QUOTA_EXCEEDED}, {@code VIDEO_MUTE_PARTICIPANTS}, {@code VISITORS_AUTO_PROMOTE}, {@code VISITORS_TOGGLE_MODE}, {@code WHITE_BOARD}, {@code disabledSounds}.
-     */
-    public JsonObject moderatorOptions(Object request) {
-        return call("moderatorOptions", request);
-    }
-
-    /**
      * POST {@code /api/{apiVersion}/meeting/archivemeeting}.
      * <p>Required: {@code id}.<br>Optional: {@code meeting_id}, {@code send_calendar_invite}.
      */

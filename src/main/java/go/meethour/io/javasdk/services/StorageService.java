@@ -14,22 +14,6 @@ public final class StorageService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/customer/livestreamsettings}.
-     * <p>Required: {@code meeting_id}.<br>Optional: none.
-     */
-    public JsonObject getLiveStreamSettings(Map<String, ?> params) {
-        return call("getLiveStreamSettings", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/livestreamsettings}.
-     * <p>Required: {@code meeting_id}.<br>Optional: none.
-     */
-    public JsonObject getLiveStreamSettings(Object request) {
-        return call("getLiveStreamSettings", request);
-    }
-
-    /**
      * POST {@code /api/{apiVersion}/customer/savelivestreamsettings}.
      * <p>Required: none.<br>Optional: {@code customrtmp_stream_key}, {@code customrtmps_stream_key}, {@code facebook_stream_key}, {@code instagram_stream_key}, {@code linkedin_stream_key}, {@code meethour_recording}, {@code twich_stream_key}, {@code vimeo_stream_key}, {@code youtube_stream_key}.
      */

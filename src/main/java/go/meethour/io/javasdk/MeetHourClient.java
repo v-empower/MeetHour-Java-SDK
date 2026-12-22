@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -269,6 +270,13 @@ public final class MeetHourClient {
     }
 
     private void fillDefaults(Endpoint endpoint, JsonObject body) {
+        // The API expects weeklyWeekDays as an array of weekdays; accept a single value too.
+        JsonElement weekDays = body.get("weeklyWeekDays");
+        if (endpoint.accepts("weeklyWeekDays") && weekDays != null && weekDays.isJsonPrimitive()) {
+            JsonArray days = new JsonArray();
+            days.add(weekDays);
+            body.add("weeklyWeekDays", days);
+        }
         if (endpoint.accepts("client_id") && clientId != null && isMissing(body, "client_id")) {
             body.addProperty("client_id", clientId);
         }
@@ -600,38 +608,6 @@ public final class MeetHourClient {
      */
     public JsonObject refreshToken(Object request) {
         return call("refreshToken", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/register} (no access token needed).
-     * <p>Required: {@code country}, {@code country_code}, {@code email}, {@code mobile}, {@code name}, {@code password}, {@code timezone}.<br>Optional: {@code data}, {@code device_token}, {@code device_type}, {@code strip_details}, {@code subscription}.
-     */
-    public JsonObject register(Map<String, ?> params) {
-        return call("register", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/register} (no access token needed).
-     * <p>Required: {@code country}, {@code country_code}, {@code email}, {@code mobile}, {@code name}, {@code password}, {@code timezone}.<br>Optional: {@code data}, {@code device_token}, {@code device_type}, {@code strip_details}, {@code subscription}.
-     */
-    public JsonObject register(Object request) {
-        return call("register", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/social_login} (no access token needed).
-     * <p>Required: {@code device_token}, {@code device_type}, {@code email}, {@code login_by}, {@code name}, {@code social_unique_id}.<br>Optional: {@code country}, {@code country_code}, {@code data}, {@code mobile}, {@code strip_details}, {@code subscription}, {@code timezone}.
-     */
-    public JsonObject socialLogin(Map<String, ?> params) {
-        return call("socialLogin", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/social_login} (no access token needed).
-     * <p>Required: {@code device_token}, {@code device_type}, {@code email}, {@code login_by}, {@code name}, {@code social_unique_id}.<br>Optional: {@code country}, {@code country_code}, {@code data}, {@code mobile}, {@code strip_details}, {@code subscription}, {@code timezone}.
-     */
-    public JsonObject socialLogin(Object request) {
-        return call("socialLogin", request);
     }
 
     /**
@@ -1539,30 +1515,6 @@ public final class MeetHourClient {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/meeting/totalparticipants}.
-     * <p>Required: none.<br>Optional: {@code meeting_id}.
-     */
-    public JsonObject totalParticipants(Map<String, ?> params) {
-        return call("totalParticipants", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/meeting/totalparticipants}.
-     * <p>Required: none.<br>Optional: {@code meeting_id}.
-     */
-    public JsonObject totalParticipants(Object request) {
-        return call("totalParticipants", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/meeting/totalparticipants}.
-     * <p>Required: none.<br>Optional: {@code meeting_id}.
-     */
-    public JsonObject totalParticipants() {
-        return call("totalParticipants", null);
-    }
-
-    /**
      * POST {@code /api/{apiVersion}/customer/currentSubscriptionFeatures}.
      * <p>Required: none.<br>Optional: none.
      */
@@ -1600,38 +1552,6 @@ public final class MeetHourClient {
      */
     public JsonObject saveNotificationSettings(Object request) {
         return call("saveNotificationSettings", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/recordsettings}.
-     * <p>Required: {@code meeting_id}.<br>Optional: {@code filter_by}.
-     */
-    public JsonObject getRecordingSettings(Map<String, ?> params) {
-        return call("getRecordingSettings", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/recordsettings}.
-     * <p>Required: {@code meeting_id}.<br>Optional: {@code filter_by}.
-     */
-    public JsonObject getRecordingSettings(Object request) {
-        return call("getRecordingSettings", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/livestreamsettings}.
-     * <p>Required: {@code meeting_id}.<br>Optional: none.
-     */
-    public JsonObject getLiveStreamSettings(Map<String, ?> params) {
-        return call("getLiveStreamSettings", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/livestreamsettings}.
-     * <p>Required: {@code meeting_id}.<br>Optional: none.
-     */
-    public JsonObject getLiveStreamSettings(Object request) {
-        return call("getLiveStreamSettings", request);
     }
 
     /**
@@ -1712,22 +1632,6 @@ public final class MeetHourClient {
      */
     public JsonObject saveOneDriveToken(Object request) {
         return call("saveOneDriveToken", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/meeting/moderatoroptions}.
-     * <p>Required: {@code meeting_id}.<br>Optional: {@code ALLOW_GUEST}, {@code ALLOW_JOIN_BEFORE_HOST}, {@code AUTO_CAPTION_ON_RECORDING}, {@code AUTO_START_LIVESTREAMING}, {@code AUTO_START_RECORDING}, {@code AUTO_START_TRANSCRIBE}, {@code BREAKOUT_ROOMS_ALLOWED}, {@code CHAT_PRESERVE}, {@code CHAT_RESTORE}, {@code CP_CONNECT}, {@code DISABLE_JOIN_LEAVE_NOTIFICATIONS}, {@code DISABLE_SCREEN_SHARING_FOR_GUEST}, {@code DONOR_BOX}, {@code ENABLE_BREAKOUT_ROOMS}, {@code ENABLE_EMBEED_MEETING}, {@code ENABLE_LIVESTREAM}, {@code ENABLE_LOBBY}, {@code ENABLE_RECORDING}, {@code ENABLE_TRANSCRIPTION_MODE}, {@code ENABLE_VISITORS_MODE}, {@code FOCUS_MODE}, {@code FORCE_MUTE_PARTICIPANTS}, {@code FORCE_VIDEO_MUTE_PARTICIPANTS}, {@code HIDE_PARTICIPANT_DETAILS_VISIBILITY_CALENDAR_INVITE}, {@code JOIN_ANYTIME}, {@code LIVEPAD}, {@code MUTE_PARTICIPANTS}, {@code RECORDING_CONSENT_DIALOG}, {@code TRANSCRIPTION_QUOTA_EXCEEDED}, {@code VIDEO_MUTE_PARTICIPANTS}, {@code VISITORS_AUTO_PROMOTE}, {@code VISITORS_TOGGLE_MODE}, {@code WHITE_BOARD}, {@code disabledSounds}.
-     */
-    public JsonObject moderatorOptions(Map<String, ?> params) {
-        return call("moderatorOptions", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/meeting/moderatoroptions}.
-     * <p>Required: {@code meeting_id}.<br>Optional: {@code ALLOW_GUEST}, {@code ALLOW_JOIN_BEFORE_HOST}, {@code AUTO_CAPTION_ON_RECORDING}, {@code AUTO_START_LIVESTREAMING}, {@code AUTO_START_RECORDING}, {@code AUTO_START_TRANSCRIBE}, {@code BREAKOUT_ROOMS_ALLOWED}, {@code CHAT_PRESERVE}, {@code CHAT_RESTORE}, {@code CP_CONNECT}, {@code DISABLE_JOIN_LEAVE_NOTIFICATIONS}, {@code DISABLE_SCREEN_SHARING_FOR_GUEST}, {@code DONOR_BOX}, {@code ENABLE_BREAKOUT_ROOMS}, {@code ENABLE_EMBEED_MEETING}, {@code ENABLE_LIVESTREAM}, {@code ENABLE_LOBBY}, {@code ENABLE_RECORDING}, {@code ENABLE_TRANSCRIPTION_MODE}, {@code ENABLE_VISITORS_MODE}, {@code FOCUS_MODE}, {@code FORCE_MUTE_PARTICIPANTS}, {@code FORCE_VIDEO_MUTE_PARTICIPANTS}, {@code HIDE_PARTICIPANT_DETAILS_VISIBILITY_CALENDAR_INVITE}, {@code JOIN_ANYTIME}, {@code LIVEPAD}, {@code MUTE_PARTICIPANTS}, {@code RECORDING_CONSENT_DIALOG}, {@code TRANSCRIPTION_QUOTA_EXCEEDED}, {@code VIDEO_MUTE_PARTICIPANTS}, {@code VISITORS_AUTO_PROMOTE}, {@code VISITORS_TOGGLE_MODE}, {@code WHITE_BOARD}, {@code disabledSounds}.
-     */
-    public JsonObject moderatorOptions(Object request) {
-        return call("moderatorOptions", request);
     }
 
     /**
@@ -2027,62 +1931,6 @@ public final class MeetHourClient {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/customer/sendemailverification}.
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject sendEmailVerification(Map<String, ?> params) {
-        return call("sendEmailVerification", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/sendemailverification}.
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject sendEmailVerification(Object request) {
-        return call("sendEmailVerification", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/sendemailverification}.
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject sendEmailVerification() {
-        return call("sendEmailVerification", null);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/sendsmsverificationcode}.
-     * <p>Required: {@code country_code}, {@code mobile}.<br>Optional: none.
-     */
-    public JsonObject sendSmsVerificationCode(Map<String, ?> params) {
-        return call("sendSmsVerificationCode", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/sendsmsverificationcode}.
-     * <p>Required: {@code country_code}, {@code mobile}.<br>Optional: none.
-     */
-    public JsonObject sendSmsVerificationCode(Object request) {
-        return call("sendSmsVerificationCode", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/verifysmsverificationcode}.
-     * <p>Required: {@code verification_code}.<br>Optional: none.
-     */
-    public JsonObject verifySmsVerificationCode(Map<String, ?> params) {
-        return call("verifySmsVerificationCode", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/customer/verifysmsverificationcode}.
-     * <p>Required: {@code verification_code}.<br>Optional: none.
-     */
-    public JsonObject verifySmsVerificationCode(Object request) {
-        return call("verifySmsVerificationCode", request);
-    }
-
-    /**
      * POST {@code /api/{apiVersion}/customer/analytics}.
      * <p>Required: none.<br>Optional: {@code filter_by_subscription_id}, {@code limit}, {@code meeting_id}, {@code page}.
      */
@@ -2224,30 +2072,6 @@ public final class MeetHourClient {
      */
     public JsonObject meetingFeedback() {
         return call("meetingFeedback", null);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/all-features} (no access token needed).
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject getAllFeatures(Map<String, ?> params) {
-        return call("getAllFeatures", params);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/all-features} (no access token needed).
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject getAllFeatures(Object request) {
-        return call("getAllFeatures", request);
-    }
-
-    /**
-     * POST {@code /api/{apiVersion}/all-features} (no access token needed).
-     * <p>Required: none.<br>Optional: none.
-     */
-    public JsonObject getAllFeatures() {
-        return call("getAllFeatures", null);
     }
 
     /**

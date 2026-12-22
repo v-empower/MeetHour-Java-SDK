@@ -26,6 +26,7 @@ import go.meethour.io.javasdk.exceptions.MeetHourException;
 import go.meethour.io.javasdk.exceptions.MeetHourNetworkException;
 import go.meethour.io.javasdk.exceptions.MeetHourValidationException;
 import go.meethour.io.javasdk.types.GenerateJwt;
+import go.meethour.io.javasdk.types.ScheduleMeetingType;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -224,6 +225,32 @@ class MeetHourClientTest {
         RecordedRequest r = take();
         assertEquals("/api/v1.2/getjwt", r.getPath());
         assertEquals("MH42", body(r).get("meeting_id").getAsString());
+    }
+
+    @Test
+    void weeklyWeekDaysIsAlwaysSentAsAnArray() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        server.enqueue(json(200, "{\"success\":true}"));
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().accessToken("t").build();
+        Map<String, Object> edit = map("meeting_id", "MH1", "meeting_date", "30-12-2026", "meeting_time", "10:00",
+                "meeting_meridiem", "AM", "duration_hr", 1, "duration_min", 0, "timezone", "UTC",
+                "weeklyWeekDays", 3);
+
+        client.meetings().editMeeting(edit);
+        edit.put("weeklyWeekDays", List.of(1, 5));
+        client.meetings().editMeeting(edit);
+        ScheduleMeetingType legacy = new ScheduleMeetingType("Sync", "123456", "10:00", "AM", "30-12-2026", "UTC",
+                0, 0, null, null, null).setWeeklyWeekDays(2);
+        client.call("scheduleMeeting", map("duration_hr", 1, "duration_min", 0,
+                "weeklyWeekDays", legacy.getWeeklyWeekDays(), "meeting_name", "Sync", "passcode", "123456",
+                "meeting_date", "30-12-2026", "meeting_time", "10:00", "meeting_meridiem", "AM", "timezone", "UTC"));
+
+        assertEquals("[3]", body(take()).get("weeklyWeekDays").toString());
+        assertEquals("[1,5]", body(take()).get("weeklyWeekDays").toString());
+        assertEquals("[2]", body(take()).get("weeklyWeekDays").toString());
+        assertTrue(legacy.prepare().contains("\"weeklyWeekDays\":[2]"));
+        assertTrue(legacy.setWeeklyWeekDays(List.of(1, 3)).prepare().contains("\"weeklyWeekDays\":[1,3]"));
     }
 
     @Test

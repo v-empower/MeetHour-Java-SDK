@@ -16,8 +16,6 @@ public final class Endpoints {
     static {
         add(new Endpoint("auth", "login", "POST", "oauth/token", false, new String[] {"client_id", "client_secret", "username", "password"}, new String[] {"grant_type", "scope"}, false));
         add(new Endpoint("auth", "refreshToken", "POST", "oauth/token", false, new String[] {"client_id", "client_secret", "refresh_token"}, new String[] {"grant_type", "scope"}, false));
-        add(new Endpoint("auth", "register", "POST", "register", true, new String[] {"country", "country_code", "email", "mobile", "name", "password", "timezone"}, new String[] {"data", "device_token", "device_type", "strip_details", "subscription"}, false));
-        add(new Endpoint("auth", "socialLogin", "POST", "social_login", true, new String[] {"device_token", "device_type", "email", "login_by", "name", "social_unique_id"}, new String[] {"country", "country_code", "data", "mobile", "strip_details", "subscription", "timezone"}, false));
         add(new Endpoint("meetings", "generateJwt", "POST", "getjwt", true, new String[] {"meeting_id"}, new String[] {"app_user_email", "app_user_id", "app_user_name", "config", "contact_id", "is_host", "role", "ui_config"}, true));
         add(new Endpoint("auth", "forgotPassword", "POST", "forgotpassword", true, new String[] {"client_id", "client_secret", "email"}, new String[] {}, false));
         add(new Endpoint("account", "getUserDetailsFromToken", "GET", "userdetails", true, new String[] {}, new String[] {}, true));
@@ -64,16 +62,12 @@ public final class Endpoints {
         add(new Endpoint("subscriptions", "cancelScheduledChange", "POST", "subscription/cancelScheduledChange", true, new String[] {}, new String[] {}, true));
         add(new Endpoint("subscriptions", "updateLicenceQuantity", "POST", "subscription/updateLicenceQty", true, new String[] {}, new String[] {"qty"}, true));
         add(new Endpoint("subscriptions", "updateSubscription", "POST", "subscription/updateSubscription", true, new String[] {}, new String[] {}, true));
-        add(new Endpoint("meetings", "totalParticipants", "POST", "meeting/totalparticipants", true, new String[] {}, new String[] {"meeting_id"}, true));
         add(new Endpoint("account", "getCurrentSubscriptionFeatures", "POST", "customer/currentSubscriptionFeatures", true, new String[] {}, new String[] {}, true));
         add(new Endpoint("notifications", "saveNotificationSettings", "POST", "customer/notifications", true, new String[] {"email_notification", "participant_notify_email", "push_notification", "sms_notification"}, new String[] {}, true));
-        add(new Endpoint("recordings", "getRecordingSettings", "POST", "customer/recordsettings", true, new String[] {"meeting_id"}, new String[] {"filter_by"}, true));
-        add(new Endpoint("storage", "getLiveStreamSettings", "POST", "customer/livestreamsettings", true, new String[] {"meeting_id"}, new String[] {}, true));
         add(new Endpoint("storage", "saveLiveStreamSettings", "POST", "customer/savelivestreamsettings", true, new String[] {}, new String[] {"customrtmp_stream_key", "customrtmps_stream_key", "facebook_stream_key", "instagram_stream_key", "linkedin_stream_key", "meethour_recording", "twich_stream_key", "vimeo_stream_key", "youtube_stream_key"}, true));
         add(new Endpoint("storage", "saveDefaultLiveStreamSettings", "POST", "customer/default_livestream_settings", true, new String[] {}, new String[] {}, true));
         add(new Endpoint("storage", "saveDropboxToken", "POST", "customer/savedropboxtoken", true, new String[] {"dropbox_token", "expires", "meeting_id", "refresh_token"}, new String[] {}, true));
         add(new Endpoint("storage", "saveOneDriveToken", "POST", "customer/saveonedrivetoken", true, new String[] {"expires_in", "meeting_id", "onedrive_token", "refresh_token"}, new String[] {}, true));
-        add(new Endpoint("meetings", "moderatorOptions", "POST", "meeting/moderatoroptions", true, new String[] {"meeting_id"}, new String[] {"ALLOW_GUEST", "ALLOW_JOIN_BEFORE_HOST", "AUTO_CAPTION_ON_RECORDING", "AUTO_START_LIVESTREAMING", "AUTO_START_RECORDING", "AUTO_START_TRANSCRIBE", "BREAKOUT_ROOMS_ALLOWED", "CHAT_PRESERVE", "CHAT_RESTORE", "CP_CONNECT", "DISABLE_JOIN_LEAVE_NOTIFICATIONS", "DISABLE_SCREEN_SHARING_FOR_GUEST", "DONOR_BOX", "ENABLE_BREAKOUT_ROOMS", "ENABLE_EMBEED_MEETING", "ENABLE_LIVESTREAM", "ENABLE_LOBBY", "ENABLE_RECORDING", "ENABLE_TRANSCRIPTION_MODE", "ENABLE_VISITORS_MODE", "FOCUS_MODE", "FORCE_MUTE_PARTICIPANTS", "FORCE_VIDEO_MUTE_PARTICIPANTS", "HIDE_PARTICIPANT_DETAILS_VISIBILITY_CALENDAR_INVITE", "JOIN_ANYTIME", "LIVEPAD", "MUTE_PARTICIPANTS", "RECORDING_CONSENT_DIALOG", "TRANSCRIPTION_QUOTA_EXCEEDED", "VIDEO_MUTE_PARTICIPANTS", "VISITORS_AUTO_PROMOTE", "VISITORS_TOGGLE_MODE", "WHITE_BOARD", "disabledSounds"}, true));
         add(new Endpoint("meetings", "archiveMeeting", "POST", "meeting/archivemeeting", true, new String[] {"id"}, new String[] {"meeting_id", "send_calendar_invite"}, true));
         add(new Endpoint("meetings", "archivedMeetings", "POST", "meeting/archivmeetinglist", true, new String[] {}, new String[] {"filter_by_subscription_id", "limit", "page", "show_all"}, true));
         add(new Endpoint("meetings", "editPersonalMeeting", "POST", "meeting/editpersonal_meeting", true, new String[] {"id", "meeting_description", "meeting_id", "meeting_name", "meeting_password"}, new String[] {"ALLOW_JOIN_BEFORE_HOST", "allow_join_before_host", "click_pledge_connect", "donor_box_donation", "enable_breakout_rooms", "enable_focus_mode", "enable_livestream", "enable_loby", "enable_meeting_transcriptions", "enable_recording", "livepad", "preserve_chat_in_meeting", "restore_chat_in_meeting", "white_board"}, true));
@@ -90,9 +84,6 @@ public final class Endpoints {
         add(new Endpoint("account", "getAvailableFeatures", "POST", "customer/available_features", true, new String[] {}, new String[] {"subscription_id"}, true));
         add(new Endpoint("account", "deleteAccount", "POST", "customer/delete_account", true, new String[] {"email"}, new String[] {}, true));
         add(new Endpoint("recordings", "getRecording", "POST", "customer/getsinglerecording", true, new String[] {"recording_id"}, new String[] {}, true));
-        add(new Endpoint("account", "sendEmailVerification", "POST", "customer/sendemailverification", true, new String[] {}, new String[] {}, true));
-        add(new Endpoint("account", "sendSmsVerificationCode", "POST", "customer/sendsmsverificationcode", true, new String[] {"country_code", "mobile"}, new String[] {}, true));
-        add(new Endpoint("account", "verifySmsVerificationCode", "POST", "customer/verifysmsverificationcode", true, new String[] {"verification_code"}, new String[] {}, true));
         add(new Endpoint("analytics", "listAnalytics", "POST", "customer/analytics", true, new String[] {}, new String[] {"filter_by_subscription_id", "limit", "meeting_id", "page"}, true));
         add(new Endpoint("notifications", "notificationCentre", "POST", "customer/notification_centre", true, new String[] {}, new String[] {"limit", "page", "unread_only"}, true));
         add(new Endpoint("notifications", "markNotificationsRead", "POST", "customer/notification_centre/read", true, new String[] {"ids"}, new String[] {"all"}, true));
@@ -100,7 +91,6 @@ public final class Endpoints {
         add(new Endpoint("analytics", "usageAnalytics", "POST", "customer/usage_analytics", true, new String[] {}, new String[] {"from_date", "timezone", "to_date"}, true));
         add(new Endpoint("analytics", "meetingAnalytics", "POST", "customer/meeting_analytics", true, new String[] {"meeting_id"}, new String[] {"date"}, true));
         add(new Endpoint("analytics", "meetingFeedback", "POST", "customer/meeting_feedback", true, new String[] {}, new String[] {"comment", "comments_total", "data", "date", "dates", "from_date", "limit", "meeting_id", "origin", "page", "participants", "rating", "ratings", "summary", "to_date"}, true));
-        add(new Endpoint("utility", "getAllFeatures", "POST", "all-features", true, new String[] {}, new String[] {}, false));
         add(new Endpoint("recordings", "listTranscriptions", "POST", "customer/transcriptionslist", true, new String[] {}, new String[] {"filter_by_subscription_id", "limit", "meeting_id", "page"}, true));
         add(new Endpoint("recordings", "viewTranscription", "POST", "customer/viewtranscription", true, new String[] {"transcription_id"}, new String[] {}, true));
         add(new Endpoint("recordings", "getTranscriptionQuota", "POST", "customer/transcriptionquota", true, new String[] {}, new String[] {"current_subcription_plan", "price", "total_host_accounts"}, true));

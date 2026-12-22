@@ -39,7 +39,7 @@ class EndpointCoverageTest {
 
     @Test
     void catalogueHasEveryPublicEndpoint() {
-        assertEquals(111, catalogue.size(), "spec/endpoints.json should list 111 endpoints");
+        assertEquals(101, catalogue.size(), "spec/endpoints.json should list 101 endpoints");
         assertEquals(catalogue.size(), Endpoints.all().size(), "registry size differs from the catalogue");
     }
 
@@ -101,6 +101,38 @@ class EndpointCoverageTest {
                 assertTrue(hasNoArg, ep.getName() + " should have a no-argument overload");
             }
         }
+    }
+
+    @Test
+    void privateEndpointsAreNotExposed() {
+        String[] privateNames = {"register", "socialLogin", "getAllFeatures", "getRecordingSettings",
+                "getLiveStreamSettings", "sendEmailVerification", "sendSmsVerificationCode",
+                "verifySmsVerificationCode", "moderatorOptions", "totalParticipants"};
+        List<String> exposed = new ArrayList<>();
+        for (String name : privateNames) {
+            if (Endpoints.get(name) != null) {
+                exposed.add("registry:" + name);
+            }
+            for (Method m : MeetHourClient.class.getMethods()) {
+                if (m.getName().equals(name)) {
+                    exposed.add("client." + name);
+                }
+            }
+            for (Endpoint ep : Endpoints.all()) {
+                try {
+                    Object service = MeetHourClient.class.getMethod(ep.getModule())
+                            .invoke(MeetHourClient.builder().build());
+                    for (Method m : service.getClass().getMethods()) {
+                        if (m.getName().equals(name)) {
+                            exposed.add(ep.getModule() + "." + name);
+                        }
+                    }
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            }
+        }
+        assertTrue(exposed.isEmpty(), "Private endpoints exposed: " + new HashSet<>(exposed));
     }
 
     private static List<String> strings(JsonArray a) {

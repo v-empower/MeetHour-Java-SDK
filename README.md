@@ -175,7 +175,7 @@ signature. `parseEvent` returns `event_type`, `event_id`, `timestamp` and `data`
 
 ## Method reference
 
-All 101 public v1.2 endpoints, generated from [`spec/endpoints.json`](spec/endpoints.json). A unit test fails if any of
+All 114 public v1.2 endpoints, generated from [`spec/endpoints.json`](spec/endpoints.json). A unit test fails if any of
 them has no SDK method. Every method takes `Map<String, ?>` or `Object` and returns `JsonObject`.
 
 Endpoints that only Meet Hour's own apps and conference servers use (registration, social login, phone and e-mail
@@ -190,6 +190,40 @@ ids (`List.of(12, 15)`). A single id is sent as a one-item list.
 
 **Time zones and countries** (`getTimezones`, `getCountries`) need a signed-in user: log in first, or pass an access
 token.
+
+**Webinar registration, registrants, payments and participants.** All take `room` or `meeting_id`.
+
+- `viewRegistration` / `updateRegistration` read and change the registration settings: `mode`, `capacity`,
+  `closes_at`, `fields`, `questions`, `landing`, `price` (amount in major units, or `null` for free) and `reminders`.
+- `uploadRegistrationMedia` uploads a picture or video for the landing page and returns its `url`.
+- Registrants: `viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail` and `importRegistrants`.
+  `exportRegistrants` returns the CSV as a `String`.
+- Payments: `listWebinarPayments`.
+- Participants: `listParticipants`, `addParticipant` (`name` and `role` required), `updateParticipant` and
+  `removeParticipant`. These four work once Meet Hour portal PR #1581 is deployed.
+- `scheduleWebinar` also takes `registration` and `notify` (default `false`).
+
+File fields (`banner`, `file`) take a `MeetHourFile`, `Path`, `File`, `byte[]` or `InputStream`. With a file the
+request is sent as `multipart/form-data`:
+
+- Other fields go as form fields, with nested values in bracket notation (`questions[0][label]`).
+- Booleans go as `1`/`0`, and `null` as an empty value.
+
+Without a file the request is JSON as usual. A `null` you put in a `Map` is sent as `null`.
+
+```java
+client.webinars().updateRegistration(Map.of(
+        "room", room,
+        "mode", "page",
+        "capacity", 200,
+        "questions", List.of(Map.of("label", "Company", "type", "text", "required", true)),
+        "price", Map.of("amount", 25, "currency", "usd"),
+        "banner", Path.of("banner.png")));
+
+String csv = client.webinars().exportRegistrants(Map.of("room", room));
+client.webinars().addParticipant(Map.of("room", room, "name", "Pat Lee", "role", "panelist",
+        "email", "pat@example.com"));
+```
 
 **Presentation mode, share audio, share video.** `scheduleMeeting`, `editMeeting` and `editPersonalMeeting` take
 optional `presentation_mode`, `share_audio` and `share_video` (`1` on, `0` off). They are sent only when you set
@@ -371,6 +405,21 @@ client.meetings().scheduleMeeting(Map.of(
 | `webinarToken` | POST | `/api/v1.2/webinar/token` | `room` | yes |
 | `createRegistrant` | POST | `/api/v1.2/webinar/registrants/create` | `room`, `email`, `first_name` | yes |
 | `listRegistrants` | POST | `/api/v1.2/webinar/registrants/list` | `room` | yes |
+| `viewRegistration` | POST | `/api/v1.2/webinar/registration/view` | — | yes |
+| `updateRegistration` (file: `banner`) | POST | `/api/v1.2/webinar/registration/update` | — | yes |
+| `uploadRegistrationMedia` (file: `file`) | POST | `/api/v1.2/webinar/registration/media` | `kind`, `file` | yes |
+| `viewRegistrant` | POST | `/api/v1.2/webinar/registrants/view` | — | yes |
+| `deleteRegistrants` | POST | `/api/v1.2/webinar/registrants/delete` | — | yes |
+| `resendRegistrantEmail` | POST | `/api/v1.2/webinar/registrants/resend` | — | yes |
+| `importRegistrants` | POST | `/api/v1.2/webinar/registrants/import` | — | yes |
+| `exportRegistrants` → `String` (CSV) | POST | `/api/v1.2/webinar/registrants/export` | — | yes |
+| `listWebinarPayments` | POST | `/api/v1.2/webinar/payments/list` | — | yes |
+| `listParticipants` ¹ | POST | `/api/v1.2/webinar/participants/list` | — | yes |
+| `addParticipant` ¹ | POST | `/api/v1.2/webinar/participants/add` | `name`, `role` | yes |
+| `updateParticipant` ¹ | POST | `/api/v1.2/webinar/participants/update` | — | yes |
+| `removeParticipant` ¹ | POST | `/api/v1.2/webinar/participants/remove` | — | yes |
+
+¹ Available once Meet Hour portal PR #1581 is deployed; until then the API answers 404.
 
 ## Upgrading from 1.0.x
 

@@ -7,7 +7,7 @@ All notable changes to this SDK are documented here. The project follows [Semant
 ### Added
 - `MeetHourClient` with a builder: `baseUrl`, `apiVersion`, `timeout`, `accessToken`, `refreshToken`,
   `clientId` / `clientSecret` and an injectable `HttpClient`. All state is per instance.
-- Every public v1.2 endpoint (101) as a method, grouped by module (`client.meetings().scheduleMeeting(...)`) and also
+- Every public v1.2 endpoint (114) as a method, grouped by module (`client.meetings().scheduleMeeting(...)`) and also
   flat on the client (`client.scheduleMeeting(...)`). Parameters as `Map`, `JsonObject`, JSON string, the 1.0.x request
   types or any POJO; responses as Gson `JsonObject`.
 - Client-side check of required fields (`MeetHourValidationException`); unknown extra keys are passed through.
@@ -21,6 +21,15 @@ All notable changes to this SDK are documented here. The project follows [Semant
   `editPersonalMeeting`. `ScheduleMeetingType` and `EditMeeting` gain nullable `Integer` setters for them, sent only
   when set. Left out on schedule means on; left out on edit keeps the saved value. Needs the matching portal
   release; older servers ignore them.
+- Webinar registration (`viewRegistration`, `updateRegistration`, `uploadRegistrationMedia`), registrants
+  (`viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail`, `importRegistrants`, `exportRegistrants`),
+  payments (`listWebinarPayments`) and participants (`listParticipants`, `addParticipant`, `updateParticipant`,
+  `removeParticipant`; these need Meet Hour portal PR #1581). `scheduleWebinar` takes `registration` and `notify`.
+- File uploads: `MeetHourFile`, or a `Path`, `File`, `byte[]` or `InputStream`, in a file field sends the request
+  as `multipart/form-data` (nested fields in bracket notation, booleans as 1/0, null as an empty value).
+- Text responses: `exportRegistrants` returns the CSV body as a `String` (`client.callText(...)` for any text
+  endpoint); API errors still throw `MeetHourApiException`.
+- A `null` put in a `Map` parameter is sent as `null` (for example `"price": null` to make a webinar free).
 - Webhook helpers: `Webhooks.verifySignature(rawBody, signature, secret)` (HMAC-SHA256 hex, constant time) and
   `Webhooks.parseEvent(rawBody)`.
 - `spec/endpoints.json` (endpoint catalogue) and a test that fails if any catalogue endpoint has no method, or if a

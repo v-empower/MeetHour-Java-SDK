@@ -25,10 +25,15 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 
     API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
 
+### Pre-requisites
+1. Go to meethour.io and sign up for the Developer or a higher plan. The API trial is 2 days without a card, or 5 days if you add a card.
+2. Then go to the Developer menu and keep your credentials ready for this SDK.
+3. Java 11 or later (the SDK uses `java.net.http.HttpClient`).
+
 ## Meet Hour Java Example
 
 ```
-    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Java/Core-Java
+    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/Core-Java
 ```
 
 ## Maven Repo
@@ -44,8 +49,7 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
     <dependency>
       <groupId>go.meethour.io.javasdk</groupId>
       <artifactId>meethour_sdk</artifactId>
-      <version>1.0.0</version>
-      <scope>test</scope>
+      <version>1.0.1</version>
     </dependency>
   </dependencies>
 
@@ -57,6 +61,28 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
         </repository>
     </repositories>
 ```
+
+Do not add `<scope>test</scope>`: the SDK is needed at run time. Maven pulls in Gson and org.json
+from the SDK's POM.
+
+Gradle:
+
+```
+repositories {
+    mavenCentral()
+    maven { url "https://repo.meethour.io/maven/releases/" }
+}
+dependencies {
+    implementation "go.meethour.io.javasdk:meethour_sdk:1.0.1"
+}
+```
+
+### Errors
+
+Every method returns the API's JSON response as a `String`, also when the API answers with an HTTP
+error (the JSON then has `success` = false and a `message`). If the API cannot be reached, the
+request times out (30 s to connect, 60 s for the response) or the thread is interrupted, a
+`go.meethour.io.javasdk.exceptions.MeetHourApiException` (unchecked) is thrown.
 
 ### API Usage
 Provide your credentials in the constructor of Login object and hit the login api to get your access token. Which will further be used for making rest of the api calls.
@@ -188,7 +214,7 @@ Important points:
 1. To Get Access Token Endpoint : => https://docs.v-empower.com/docs/MeetHour-API/a44a7d7669f91-user-login-get-access-token
    ```
         import go.meethour.io.javasdk.types.LoginType;
-        LoginType loginDetails = new LoginType(CLIENT_ID,CLIENT_SECRET, GRANT_TYPE,EMAIL, PASSWORD); # pass values
+        LoginType loginDetails = new LoginType(CLIENT_ID,CLIENT_SECRET, GRANT_TYPE,EMAIL, PASSWORD); // pass values
         ApiServices apiServices = new ApiServices();
         String login_response = apiServices.login(loginDetails);
         System.out.println(login_response);
@@ -205,7 +231,7 @@ Important points:
 3. To Generate JWT Token Endpoint => https://docs.v-empower.com/docs/MeetHour-API/b7e3d0ab3906f-generate-jwt
    ```
         import go.meethour.io.javasdk.types.GenerateJwt;
-        GenerateJwt jwt = new GenerateJwt(meeting_id); # pass values
+        GenerateJwt jwt = new GenerateJwt(meeting_id); // pass values
         ApiServices apiServices = new ApiServices();
         String schedule_meeting_response = apiServices.schedulemeeting(meeting, access_token);
         String generate_jwt_response = apiServices.generatejwt(jwt, access_token);
@@ -254,7 +280,7 @@ Important points:
 9. To make changes in the existing contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
    ````
         import go.meethour.io.javasdk.types.EditContactType;
-        EditContactType contacts = new EditContactType(id,country_code,EMAIL, Firstname,lastname,Image,true,phone) # pass values
+        EditContactType contacts = new EditContactType(id,country_code,EMAIL, Firstname,lastname,Image,true,phone) // pass values
         ApiServices apiServices = new ApiServices();
         String edit_contacts_response = apiServices.editcontact(contacts, access_token);
         System.out.println(edit_contacts_response)
@@ -270,7 +296,7 @@ Important points:
 11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
     ```
         import go.meethour.io.javasdk.types.ArchiveMeetings;
-        ArchiveMeetings archive = new ArchiveMeetings(id);  # pass values
+        ArchiveMeetings archive = new ArchiveMeetings(meeting_id);  // the meeting's meeting_id
         ApiServices apiServices = new ApiServices();
         String ArchiveMeeting_response = apiServices.archivemeetings(archive, access_token);
         System.out.println(ArchiveMeeting_response);
@@ -286,7 +312,7 @@ Important points:
 13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
     ```
         import go.meethour.io.javasdk.types.CompletedMeetings;
-        CompletedMeetings completedmeeting = new CompletedMeetings();
+        CompletedMeetings completedmeeting = new CompletedMeetings().setLimit(10).setPage(1);
         ApiServices apiServices = new ApiServices();
         String completed_meetings_response = apiServices.completedmeeting(completedmeeting, access_token);
         System.out.println(completed_meetings_response);
@@ -294,7 +320,12 @@ Important points:
 14. To edit an existing meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
     ```
         import go.meethour.io.javasdk.types.EditMeeting;
-        EditMeeting editmeeting = new EditMeeting(meeting_id);  # pass values
+        EditMeeting editmeeting = new EditMeeting(meeting_id)  // only meeting_id is required
+                .setMeetingName("Weekly sync")
+                .setMeetingDate("24-12-2026")
+                .setMeetingTime("10:00")
+                .setMeetingMeridiem("AM")
+                .setTimezone("Asia/Kolkata");  // set only the fields you want to change
         ApiServices apiServices = new ApiServices();
         String edit_meeting_response = apiServices.editmeeting(editmeeting, access_token);
         System.out.println(edit_meeting_response)
@@ -302,7 +333,7 @@ Important points:
 15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
     ```
         import go.meethour.io.javasdk.types.ViewMeeting;
-        ViewMeeting view = new ViewMeeting(meeting_id);  # pass values
+        ViewMeeting view = new ViewMeeting(meeting_id);  // pass values
         ApiServices apiServices = new ApiServices();
         String view_meetings_response = apiServices.viewmeeting(view, access_token);
         System.out.println(view_meetings_response)
@@ -310,7 +341,7 @@ Important points:
 16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
     ```
         import go.meethour.io.javasdk.types.RecordingsList;
-        RecordingsList record = new RecordingsList("Local", 0, 0);  # pass values
+        RecordingsList record = new RecordingsList("Local", 0, 0);  // pass values
         ApiServices apiServices = new ApiServices();
         String recordings_list_response = apiServices.recordingList(record, access_token); # storage location
         System.out.println(recordings_list_response)
@@ -1037,7 +1068,8 @@ api.invite([ {...}, {...}, {...} ]).then(() => {
 
 ### GitHub Actions
 
-Tests are run whenever there is a commit, see `.github/workflows/test.py` for details.
+Run the offline tests with `mvn test`. `src/test/java/go/meethour/io/javasdk/LiveApiExample.java` is a
+runnable example that calls the live API with your own credentials.
 
 ### Code coverage
 

@@ -7,7 +7,7 @@ All notable changes to this SDK are documented here. The project follows [Semant
 ### Added
 - `MeetHourClient` with a builder: `baseUrl`, `apiVersion`, `timeout`, `accessToken`, `refreshToken`,
   `clientId` / `clientSecret` and an injectable `HttpClient`. All state is per instance.
-- Every public v1.2 endpoint (111) as a method, grouped by module (`client.meetings().scheduleMeeting(...)`) and also
+- Every public v1.2 endpoint (101) as a method, grouped by module (`client.meetings().scheduleMeeting(...)`) and also
   flat on the client (`client.scheduleMeeting(...)`). Parameters as `Map`, `JsonObject`, JSON string, the 1.0.x request
   types or any POJO; responses as Gson `JsonObject`.
 - Client-side check of required fields (`MeetHourValidationException`); unknown extra keys are passed through.
@@ -15,15 +15,19 @@ All notable changes to this SDK are documented here. The project follows [Semant
   `MeetHourNetworkException` for transport failures.
 - `login(...)` / `refreshToken(...)` store the returned tokens; one automatic refresh and retry on HTTP 401.
 - `forgotPassword(...)`, posting to `POST /api/v1.2/forgotpassword`.
+- `weeklyWeekDays` is always sent as an array; `ScheduleMeetingType.setWeeklyWeekDays` takes an `Integer` (sent as
+  a one-item array) or a `List<Integer>`.
 - Webhook helpers: `Webhooks.verifySignature(rawBody, signature, secret)` (HMAC-SHA256 hex, constant time) and
   `Webhooks.parseEvent(rawBody)`.
-- `spec/endpoints.json` (endpoint catalogue) and a test that fails if any catalogue endpoint has no method.
+- `spec/endpoints.json` (endpoint catalogue) and a test that fails if any catalogue endpoint has no method, or if a
+  private endpoint is exposed. Private endpoints used only by Meet Hour's own apps and conference servers are left out.
+- GitHub Actions test matrix on JDK 11, 17, 21, 25 (latest LTS) and 27 (latest), and a Maven Wrapper (Maven 3.9.16).
 - JUnit 5 tests with a mock server, and an opt-in live smoke test driven by `MEETHOUR_*` environment variables.
 - Maven publishing metadata (SCM, issue tracker, developers, distribution repository), source and javadoc jars.
 
 ### Changed
-- Requires Java 11 (the 1.0.x code already used `java.net.http`).
-- Gson 2.14.0, org.json 20250517; tests on JUnit 5.
+- Requires Java 11 (the 1.0.x code already used `java.net.http`); compiled with `--release 11`.
+- Gson 2.15.0, org.json 20261213; tests on JUnit 5.14.5 (the last line that runs on Java 11) and MockWebServer 5.5.1.
 - `.gitignore` now ignores `.DS_Store`, `.env` and IDE files (no `.DS_Store` files were tracked).
 
 ### Deprecated

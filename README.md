@@ -39,7 +39,7 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 
 ## Install
 
-Requires Java 11 or later.
+Requires Java 11 or later. Compiled with `--release 11` and tested on JDK 11, 17, 21, 25 (latest LTS) and 27 (latest).
 
 ```xml
 <dependencies>
@@ -168,8 +168,15 @@ The comparison is constant time. `parseEvent` returns `event_type`, `event_id`, 
 
 ## Method reference
 
-All 111 public v1.2 endpoints, generated from [`spec/endpoints.json`](spec/endpoints.json). A unit test fails if any of
+All 101 public v1.2 endpoints, generated from [`spec/endpoints.json`](spec/endpoints.json). A unit test fails if any of
 them has no SDK method. Every method takes `Map<String, ?>` or `Object` and returns `JsonObject`.
+
+Endpoints that only Meet Hour's own apps and conference servers use (registration, social login, phone and e-mail
+verification, recording and live-stream settings lookups, moderator options, participant totals, the feature list) are
+private and not part of this SDK.
+
+For weekly recurring meetings, `weeklyWeekDays` is an array of weekdays (`List.of(1, 3)`). A single value is sent as a
+one-item array, and `ScheduleMeetingType.setWeeklyWeekDays` takes either an `Integer` or a `List<Integer>`.
 
 #### `auth()`
 
@@ -177,8 +184,6 @@ them has no SDK method. Every method takes `Map<String, ?>` or `Object` and retu
 |---|---|---|---|---|
 | `login` | POST | `/oauth/token` | `client_id`, `client_secret`, `username`, `password` | no |
 | `refreshToken` | POST | `/oauth/token` | `client_id`, `client_secret`, `refresh_token` | no |
-| `register` | POST | `/api/v1.2/register` | `country`, `country_code`, `email`, `mobile`, `name`, `password`, `timezone` | no |
-| `socialLogin` | POST | `/api/v1.2/social_login` | `device_token`, `device_type`, `email`, `login_by`, `name`, `social_unique_id` | no |
 | `forgotPassword` | POST | `/api/v1.2/forgotpassword` | `client_id`, `client_secret`, `email` | no |
 
 #### `meetings()`
@@ -195,8 +200,6 @@ them has no SDK method. Every method takes `Map<String, ?>` or `Object` and retu
 | `scheduleMeeting` | POST | `/api/v1.2/meeting/schedulemeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_meridiem`, `meeting_name`, `meeting_time`, `passcode`, `timezone` | yes |
 | `editMeeting` | POST | `/api/v1.2/meeting/editmeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `timezone` | yes |
 | `viewMeeting` | POST | `/api/v1.2/meeting/viewmeeting` | `meeting_id` | yes |
-| `totalParticipants` | POST | `/api/v1.2/meeting/totalparticipants` | — | yes |
-| `moderatorOptions` | POST | `/api/v1.2/meeting/moderatoroptions` | `meeting_id` | yes |
 | `archiveMeeting` | POST | `/api/v1.2/meeting/archivemeeting` | `id` | yes |
 | `archivedMeetings` | POST | `/api/v1.2/meeting/archivmeetinglist` | — | yes |
 | `editPersonalMeeting` | POST | `/api/v1.2/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` | yes |
@@ -221,9 +224,6 @@ them has no SDK method. Every method takes `Map<String, ?>` or `Object` and retu
 | `convertToFreeAccount` | POST | `/api/v1.2/customer/convert_to_free_account` | — | yes |
 | `getAvailableFeatures` | POST | `/api/v1.2/customer/available_features` | — | yes |
 | `deleteAccount` | POST | `/api/v1.2/customer/delete_account` | `email` | yes |
-| `sendEmailVerification` | POST | `/api/v1.2/customer/sendemailverification` | — | yes |
-| `sendSmsVerificationCode` | POST | `/api/v1.2/customer/sendsmsverificationcode` | `country_code`, `mobile` | yes |
-| `verifySmsVerificationCode` | POST | `/api/v1.2/customer/verifysmsverificationcode` | `verification_code` | yes |
 | `saveLanguagePreference` | POST | `/api/v1.2/customer/save_language_preference` | `language` | yes |
 | `getLanguages` | POST | `/api/v1.2/customer/getLanguages` | — | yes |
 | `saveVoiceClonePreference` | POST | `/api/v1.2/customer/saveVoiceClonepreference` | `voiceClone` | yes |
@@ -234,7 +234,6 @@ them has no SDK method. Every method takes `Map<String, ?>` or `Object` and retu
 |---|---|---|---|---|
 | `getCountries` | POST | `/api/v1.2/getCountrylist` | — | no |
 | `getTimezones` | POST | `/api/v1.2/getTimezone` | — | no |
-| `getAllFeatures` | POST | `/api/v1.2/all-features` | — | no |
 
 #### `contacts()`
 
@@ -295,23 +294,10 @@ them has no SDK method. Every method takes `Map<String, ?>` or `Object` and retu
 | `markNotificationsRead` | POST | `/api/v1.2/customer/notification_centre/read` | `ids` | yes |
 | `registerDevice` | POST | `/api/v1.2/customer/notification_centre/device` | `token` | yes |
 
-#### `recordings()`
-
-| Method | HTTP | Path | Required fields | Auth |
-|---|---|---|---|---|
-| `getRecordingSettings` | POST | `/api/v1.2/customer/recordsettings` | `meeting_id` | yes |
-| `listRecordings` | POST | `/api/v1.2/customer/videorecordinglist` | — | yes |
-| `deleteRecording` | POST | `/api/v1.2/customer/deleterecording` | `recording_id` | yes |
-| `getRecording` | POST | `/api/v1.2/customer/getsinglerecording` | `recording_id` | yes |
-| `listTranscriptions` | POST | `/api/v1.2/customer/transcriptionslist` | — | yes |
-| `viewTranscription` | POST | `/api/v1.2/customer/viewtranscription` | `transcription_id` | yes |
-| `getTranscriptionQuota` | POST | `/api/v1.2/customer/transcriptionquota` | — | yes |
-
 #### `storage()`
 
 | Method | HTTP | Path | Required fields | Auth |
 |---|---|---|---|---|
-| `getLiveStreamSettings` | POST | `/api/v1.2/customer/livestreamsettings` | `meeting_id` | yes |
 | `saveLiveStreamSettings` | POST | `/api/v1.2/customer/savelivestreamsettings` | — | yes |
 | `saveDefaultLiveStreamSettings` | POST | `/api/v1.2/customer/default_livestream_settings` | — | yes |
 | `saveDropboxToken` | POST | `/api/v1.2/customer/savedropboxtoken` | `dropbox_token`, `expires`, `meeting_id`, `refresh_token` | yes |
@@ -319,6 +305,17 @@ them has no SDK method. Every method takes `Map<String, ?>` or `Object` and retu
 | `saveDefaultStorage` | POST | `/api/v1.2/customer/save_default_storage` | `default_recording_storage` | yes |
 | `oneDriveAuth` | POST | `/api/v1.2/customer/onedriveauth` | `code`, `code_verifier`, `grant_type`, `redirect_uri`, `refresh_token` | yes |
 | `logoutCloudProviders` | POST | `/api/v1.2/customer/logoutCloudProviders` | `provider` | yes |
+
+#### `recordings()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `listRecordings` | POST | `/api/v1.2/customer/videorecordinglist` | — | yes |
+| `deleteRecording` | POST | `/api/v1.2/customer/deleterecording` | `recording_id` | yes |
+| `getRecording` | POST | `/api/v1.2/customer/getsinglerecording` | `recording_id` | yes |
+| `listTranscriptions` | POST | `/api/v1.2/customer/transcriptionslist` | — | yes |
+| `viewTranscription` | POST | `/api/v1.2/customer/viewtranscription` | `transcription_id` | yes |
+| `getTranscriptionQuota` | POST | `/api/v1.2/customer/transcriptionquota` | — | yes |
 
 #### `analytics()`
 
@@ -1219,8 +1216,11 @@ api.invite([ {...}, {...}, {...} ]).then(() => {
 ## Running the tests
 
 ```bash
-mvn test
+./mvnw test
 ```
+
+The Maven Wrapper downloads Maven 3.9.16, which the build plugins need (Maven 3.9 or later also works). CI runs
+`./mvnw verify` on JDK 11, 17, 21, 25 and 27 (`.github/workflows/test.yml`).
 
 The unit tests use a local mock server and need no credentials. The live smoke test (`LiveSmokeTest`) runs only when
 `MEETHOUR_CLIENT_ID`, `MEETHOUR_CLIENT_SECRET`, `MEETHOUR_USERNAME` and `MEETHOUR_PASSWORD` (and optionally

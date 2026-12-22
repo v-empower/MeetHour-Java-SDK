@@ -16,4 +16,8 @@ public abstract class BaseService {
     protected JsonObject call(String name, Object params) {
         return client.call(name, params);
     }
+
+    protected String callText(String name, Object params) {
+        return client.callText(name, params);
+    }
 }

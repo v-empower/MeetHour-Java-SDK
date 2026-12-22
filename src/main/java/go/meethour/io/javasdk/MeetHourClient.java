@@ -11,6 +11,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -70,6 +71,8 @@ public final class MeetHourClient {
     public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
 
     private static final Gson GSON = new Gson();
+    /** For Map parameters: a null put in a Map is sent as null (e.g. {@code "price": null} to make a webinar free). */
+    private static final Gson GSON_NULLS = new com.google.gson.GsonBuilder().serializeNulls().create();
 
     /** Endpoints whose {@code contact_id} is a list of contact ids. */
     private static final java.util.Set<String> CONTACT_ID_LISTS = java.util.Set.of(
@@ -259,18 +262,80 @@ public final class MeetHourClient {
      * @throws MeetHourNetworkException    when the request could not be completed
      */
     public JsonObject call(String name, Object params) {
-        Endpoint endpoint = Endpoints.get(name);
-        if (endpoint == null) {
-            throw new IllegalArgumentException("Unknown Meet Hour endpoint: " + name);
+        Endpoint endpoint = endpoint(name);
+        if (endpoint.isTextResponse()) {
+            throw new IllegalArgumentException(name + " returns text, not JSON: use callText(\"" + name + "\", ...)");
         }
-        JsonObject body = toJsonObject(params);
-        fillDefaults(endpoint, body);
-        validate(endpoint, body);
-        JsonObject result = execute(endpoint, body, true);
+        Payload payload = prepare(endpoint, params);
+        JsonObject result = execute(endpoint, payload, true);
         if ("login".equals(name) || "refreshToken".equals(name)) {
             storeTokens(result);
         }
         return result;
+    }
+
+    /**
+     * Calls an endpoint whose response is not JSON (catalogue {@code "response": "text"}, such as
+     * {@code exportRegistrants}, which returns CSV) and returns the body as it was received.
+     *
+     * @throws MeetHourApiException on HTTP status 400 or above, or a JSON body with {@code "success": false}
+     */
+    public String callText(String name, Object params) {
+        Endpoint endpoint = endpoint(name);
+        Payload payload = prepare(endpoint, params);
+        HttpResponse<String> response = sendWithRefresh(endpoint, payload, true);
+        int status = response.statusCode();
+        String raw = response.body() == null ? "" : response.body();
+        String trimmed = raw.trim();
+        JsonObject json = trimmed.startsWith("{") ? parse(trimmed) : null;
+        if (status >= 400) {
+            throw MeetHourApiException.fromResponse(status, raw, json);
+        }
+        if (json != null && isFailure(json)) {
+            throw MeetHourApiException.fromResponse(status, raw, json);
+        }
+        return raw;
+    }
+
+    private static Endpoint endpoint(String name) {
+        Endpoint endpoint = Endpoints.get(name);
+        if (endpoint == null) {
+            throw new IllegalArgumentException("Unknown Meet Hour endpoint: " + name);
+        }
+        return endpoint;
+    }
+
+    /** JSON fields plus the files given for the endpoint's multipart fields. */
+    private static final class Payload {
+        final JsonObject body;
+        final Map<String, MeetHourFile> files;
+
+        Payload(JsonObject body, Map<String, MeetHourFile> files) {
+            this.body = body;
+            this.files = files;
+        }
+    }
+
+    private Payload prepare(Endpoint endpoint, Object params) {
+        Map<String, MeetHourFile> files = new LinkedHashMap<>();
+        Object rest = params;
+        if (params instanceof Map && !endpoint.getMultipart().isEmpty()) {
+            Map<String, Object> copy = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) params).entrySet()) {
+                String key = String.valueOf(entry.getKey());
+                MeetHourFile file = endpoint.getMultipart().contains(key) ? MeetHourFile.from(entry.getValue()) : null;
+                if (file != null) {
+                    files.put(key, file);
+                } else {
+                    copy.put(key, entry.getValue());
+                }
+            }
+            rest = copy;
+        }
+        JsonObject body = toJsonObject(rest);
+        fillDefaults(endpoint, body);
+        validate(endpoint, body, files.keySet());
+        return new Payload(body, files);
     }
 
     private void fillDefaults(Endpoint endpoint, JsonObject body) {
@@ -310,10 +375,10 @@ public final class MeetHourClient {
         }
     }
 
-    private static void validate(Endpoint endpoint, JsonObject body) {
+    private static void validate(Endpoint endpoint, JsonObject body, java.util.Set<String> files) {
         List<String> missing = new ArrayList<>();
         for (String field : endpoint.getRequired()) {
-            if (isMissing(body, field)) {
+            if (!files.contains(field) && isMissing(body, field)) {
                 missing.add(field);
             }
         }
@@ -330,16 +395,27 @@ public final class MeetHourClient {
         return e.isJsonPrimitive() && e.getAsJsonPrimitive().isString() && e.getAsString().isEmpty();
     }
 
-    private JsonObject execute(Endpoint endpoint, JsonObject body, boolean mayRefresh) {
+    /** Sends the request; on HTTP 401 with refresh credentials, refreshes the token once and sends it again. */
+    private HttpResponse<String> sendWithRefresh(Endpoint endpoint, Payload payload, boolean mayRefresh) {
         String tokenUsed = accessToken;
-        HttpResponse<String> response = send(endpoint, body, tokenUsed);
+        HttpResponse<String> response = send(endpoint, payload, tokenUsed);
+        if (response.statusCode() == 401 && mayRefresh && endpoint.isAuth() && canRefresh()) {
+            refreshAfter401(tokenUsed);
+            return sendWithRefresh(endpoint, payload, false);
+        }
+        return response;
+    }
+
+    private static boolean isFailure(JsonObject json) {
+        JsonElement success = json.get("success");
+        return success != null && success.isJsonPrimitive() && success.getAsJsonPrimitive().isBoolean()
+                && !success.getAsBoolean();
+    }
+
+    private JsonObject execute(Endpoint endpoint, Payload payload, boolean mayRefresh) {
+        HttpResponse<String> response = sendWithRefresh(endpoint, payload, mayRefresh);
         int status = response.statusCode();
         String raw = response.body() == null ? "" : response.body();
-
-        if (status == 401 && mayRefresh && endpoint.isAuth() && canRefresh()) {
-            refreshAfter401(tokenUsed);
-            return execute(endpoint, body, false);
-        }
 
         JsonObject json = parse(raw);
         if (status >= 400) {
@@ -348,9 +424,7 @@ public final class MeetHourClient {
         if (json == null) {
             throw new MeetHourApiException(status, null, "Response is not valid JSON", null, raw);
         }
-        JsonElement success = json.get("success");
-        if (success != null && success.isJsonPrimitive() && success.getAsJsonPrimitive().isBoolean()
-                && !success.getAsBoolean()) {
+        if (isFailure(json)) {
             throw MeetHourApiException.fromResponse(status, raw, json);
         }
         // oauth/token answers wrong credentials with HTTP 200 and {"error": ...} but no token.
@@ -379,7 +453,7 @@ public final class MeetHourClient {
             body.addProperty("client_id", clientId);
             body.addProperty("client_secret", clientSecret);
             body.addProperty("refresh_token", refreshToken);
-            storeTokens(execute(Endpoints.get("refreshToken"), body, false));
+            storeTokens(execute(Endpoints.get("refreshToken"), new Payload(body, Map.of()), false));
         }
     }
 
@@ -394,20 +468,26 @@ public final class MeetHourClient {
         }
     }
 
-    private HttpResponse<String> send(Endpoint endpoint, JsonObject body, String token) {
+    private HttpResponse<String> send(Endpoint endpoint, Payload payload, String token) {
         String url = urlFor(endpoint);
+        JsonObject body = payload.body;
         HttpRequest.Builder request = HttpRequest.newBuilder()
                 .timeout(timeout)
-                .header("Accept", "application/json")
+                .header("Accept", endpoint.isTextResponse() ? "text/csv, text/plain, application/json" : "application/json")
                 .header("User-Agent", userAgent);
         if ("GET".equalsIgnoreCase(endpoint.getHttp())) {
             String query = toQuery(body);
             request.uri(URI.create(query.isEmpty() ? url : url + "?" + query)).GET();
+        } else if (!payload.files.isEmpty()) {
+            Multipart multipart = new Multipart(body, payload.files);
+            request.uri(URI.create(url))
+                    .header("Content-Type", multipart.contentType())
+                    .method(endpoint.getHttp().toUpperCase(), HttpRequest.BodyPublishers.ofByteArray(multipart.bytes()));
         } else {
             request.uri(URI.create(url))
                     .header("Content-Type", "application/json")
                     .method(endpoint.getHttp().toUpperCase(), HttpRequest.BodyPublishers.ofString(
-                            GSON.toJson(body), StandardCharsets.UTF_8));
+                            GSON_NULLS.toJson(body), StandardCharsets.UTF_8));
         }
         if (endpoint.isAuth() && token != null) {
             request.header("Authorization", "Bearer " + token);
@@ -482,6 +562,13 @@ public final class MeetHourClient {
                 // fall through
             }
             throw new IllegalArgumentException("Parameters string must be a JSON object");
+        }
+        if (params instanceof Map) {
+            JsonElement tree = GSON_NULLS.toJsonTree(params);
+            if (!tree.isJsonObject()) {
+                throw new IllegalArgumentException("Parameters must serialise to a JSON object");
+            }
+            return tree.getAsJsonObject();
         }
         String prepared = legacyPrepare(params);
         if (prepared != null) {
@@ -2409,7 +2496,7 @@ public final class MeetHourClient {
 
     /**
      * POST {@code /api/{apiVersion}/webinar/schedule}.
-     * <p>Required: {@code startAt}, {@code endAt}.<br>Optional: {@code room}, {@code meeting_id}, {@code topic}, {@code title}, {@code agenda}, {@code passcode}, {@code timezone}, {@code options}, {@code people}, {@code setup}, {@code visitorsToggleMode}, {@code videoSource}, {@code videoUrl}, {@code videoSecureId}, {@code durationSec}, {@code loop}, {@code waitingText}, {@code waitingVideoUrl}, {@code breakText}, {@code breakVideoUrl}.
+     * <p>Required: {@code startAt}, {@code endAt}.<br>Optional: {@code room}, {@code meeting_id}, {@code topic}, {@code title}, {@code agenda}, {@code passcode}, {@code timezone}, {@code options}, {@code people}, {@code setup}, {@code visitorsToggleMode}, {@code videoSource}, {@code videoUrl}, {@code videoSecureId}, {@code durationSec}, {@code loop}, {@code waitingText}, {@code waitingVideoUrl}, {@code breakText}, {@code breakVideoUrl}, {@code registration}, {@code notify}.
      */
     public JsonObject scheduleWebinar(Map<String, ?> params) {
         return call("scheduleWebinar", params);
@@ -2417,7 +2504,7 @@ public final class MeetHourClient {
 
     /**
      * POST {@code /api/{apiVersion}/webinar/schedule}.
-     * <p>Required: {@code startAt}, {@code endAt}.<br>Optional: {@code room}, {@code meeting_id}, {@code topic}, {@code title}, {@code agenda}, {@code passcode}, {@code timezone}, {@code options}, {@code people}, {@code setup}, {@code visitorsToggleMode}, {@code videoSource}, {@code videoUrl}, {@code videoSecureId}, {@code durationSec}, {@code loop}, {@code waitingText}, {@code waitingVideoUrl}, {@code breakText}, {@code breakVideoUrl}.
+     * <p>Required: {@code startAt}, {@code endAt}.<br>Optional: {@code room}, {@code meeting_id}, {@code topic}, {@code title}, {@code agenda}, {@code passcode}, {@code timezone}, {@code options}, {@code people}, {@code setup}, {@code visitorsToggleMode}, {@code videoSource}, {@code videoUrl}, {@code videoSecureId}, {@code durationSec}, {@code loop}, {@code waitingText}, {@code waitingVideoUrl}, {@code breakText}, {@code breakVideoUrl}, {@code registration}, {@code notify}.
      */
     public JsonObject scheduleWebinar(Object request) {
         return call("scheduleWebinar", request);
@@ -2525,6 +2612,321 @@ public final class MeetHourClient {
      */
     public JsonObject listRegistrants(Object request) {
         return call("listRegistrants", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registration/view}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     */
+    public JsonObject viewRegistration(Map<String, ?> params) {
+        return call("viewRegistration", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registration/view}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     */
+    public JsonObject viewRegistration(Object request) {
+        return call("viewRegistration", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registration/view}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     */
+    public JsonObject viewRegistration() {
+        return call("viewRegistration", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registration/update}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code mode}, {@code open}, {@code external_url}, {@code capacity}, {@code closes_at}, {@code fields}, {@code questions}, {@code highlights}, {@code show_speakers}, {@code show_host}, {@code show_seats_left}, {@code landing}, {@code price}, {@code reminders}, {@code remove_banner}, {@code banner}.
+     * <p>File field(s) {@code banner}: pass a {@link go.meethour.io.javasdk.MeetHourFile}, {@code Path}, {@code File}, {@code byte[]} or {@code InputStream} in a Map; the request is then sent as {@code multipart/form-data}.
+     */
+    public JsonObject updateRegistration(Map<String, ?> params) {
+        return call("updateRegistration", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registration/update}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code mode}, {@code open}, {@code external_url}, {@code capacity}, {@code closes_at}, {@code fields}, {@code questions}, {@code highlights}, {@code show_speakers}, {@code show_host}, {@code show_seats_left}, {@code landing}, {@code price}, {@code reminders}, {@code remove_banner}, {@code banner}.
+     * <p>File field(s) {@code banner}: pass a {@link go.meethour.io.javasdk.MeetHourFile}, {@code Path}, {@code File}, {@code byte[]} or {@code InputStream} in a Map; the request is then sent as {@code multipart/form-data}.
+     */
+    public JsonObject updateRegistration(Object request) {
+        return call("updateRegistration", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registration/update}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code mode}, {@code open}, {@code external_url}, {@code capacity}, {@code closes_at}, {@code fields}, {@code questions}, {@code highlights}, {@code show_speakers}, {@code show_host}, {@code show_seats_left}, {@code landing}, {@code price}, {@code reminders}, {@code remove_banner}, {@code banner}.
+     * <p>File field(s) {@code banner}: pass a {@link go.meethour.io.javasdk.MeetHourFile}, {@code Path}, {@code File}, {@code byte[]} or {@code InputStream} in a Map; the request is then sent as {@code multipart/form-data}.
+     */
+    public JsonObject updateRegistration() {
+        return call("updateRegistration", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registration/media}.
+     * <p>Required: {@code kind}, {@code file}.<br>Optional: {@code room}, {@code meeting_id}.
+     * <p>File field(s) {@code file}: pass a {@link go.meethour.io.javasdk.MeetHourFile}, {@code Path}, {@code File}, {@code byte[]} or {@code InputStream} in a Map; the request is then sent as {@code multipart/form-data}.
+     */
+    public JsonObject uploadRegistrationMedia(Map<String, ?> params) {
+        return call("uploadRegistrationMedia", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registration/media}.
+     * <p>Required: {@code kind}, {@code file}.<br>Optional: {@code room}, {@code meeting_id}.
+     * <p>File field(s) {@code file}: pass a {@link go.meethour.io.javasdk.MeetHourFile}, {@code Path}, {@code File}, {@code byte[]} or {@code InputStream} in a Map; the request is then sent as {@code multipart/form-data}.
+     */
+    public JsonObject uploadRegistrationMedia(Object request) {
+        return call("uploadRegistrationMedia", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/view}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}.
+     */
+    public JsonObject viewRegistrant(Map<String, ?> params) {
+        return call("viewRegistrant", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/view}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}.
+     */
+    public JsonObject viewRegistrant(Object request) {
+        return call("viewRegistrant", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/view}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}.
+     */
+    public JsonObject viewRegistrant() {
+        return call("viewRegistrant", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/delete}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}, {@code registrant_ids}.
+     */
+    public JsonObject deleteRegistrants(Map<String, ?> params) {
+        return call("deleteRegistrants", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/delete}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}, {@code registrant_ids}.
+     */
+    public JsonObject deleteRegistrants(Object request) {
+        return call("deleteRegistrants", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/delete}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}, {@code registrant_ids}.
+     */
+    public JsonObject deleteRegistrants() {
+        return call("deleteRegistrants", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/resend}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}.
+     */
+    public JsonObject resendRegistrantEmail(Map<String, ?> params) {
+        return call("resendRegistrantEmail", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/resend}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}.
+     */
+    public JsonObject resendRegistrantEmail(Object request) {
+        return call("resendRegistrantEmail", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/resend}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrant_id}, {@code email}.
+     */
+    public JsonObject resendRegistrantEmail() {
+        return call("resendRegistrantEmail", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/import}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrants}, {@code contact_group_id}.
+     */
+    public JsonObject importRegistrants(Map<String, ?> params) {
+        return call("importRegistrants", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/import}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrants}, {@code contact_group_id}.
+     */
+    public JsonObject importRegistrants(Object request) {
+        return call("importRegistrants", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/import}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code registrants}, {@code contact_group_id}.
+     */
+    public JsonObject importRegistrants() {
+        return call("importRegistrants", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/export}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     * <p>Returns the response body as text (CSV), not JSON.
+     */
+    public String exportRegistrants(Map<String, ?> params) {
+        return callText("exportRegistrants", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/export}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     * <p>Returns the response body as text (CSV), not JSON.
+     */
+    public String exportRegistrants(Object request) {
+        return callText("exportRegistrants", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/registrants/export}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     * <p>Returns the response body as text (CSV), not JSON.
+     */
+    public String exportRegistrants() {
+        return callText("exportRegistrants", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/payments/list}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     */
+    public JsonObject listWebinarPayments(Map<String, ?> params) {
+        return call("listWebinarPayments", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/payments/list}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     */
+    public JsonObject listWebinarPayments(Object request) {
+        return call("listWebinarPayments", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/payments/list}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     */
+    public JsonObject listWebinarPayments() {
+        return call("listWebinarPayments", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/list}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject listParticipants(Map<String, ?> params) {
+        return call("listParticipants", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/list}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject listParticipants(Object request) {
+        return call("listParticipants", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/list}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject listParticipants() {
+        return call("listParticipants", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/add}.
+     * <p>Required: {@code name}, {@code role}.<br>Optional: {@code room}, {@code meeting_id}, {@code email}, {@code initial_destination}, {@code id}, {@code notify}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject addParticipant(Map<String, ?> params) {
+        return call("addParticipant", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/add}.
+     * <p>Required: {@code name}, {@code role}.<br>Optional: {@code room}, {@code meeting_id}, {@code email}, {@code initial_destination}, {@code id}, {@code notify}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject addParticipant(Object request) {
+        return call("addParticipant", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/update}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code role}, {@code initial_destination}, {@code name}, {@code notify}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject updateParticipant(Map<String, ?> params) {
+        return call("updateParticipant", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/update}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code role}, {@code initial_destination}, {@code name}, {@code notify}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject updateParticipant(Object request) {
+        return call("updateParticipant", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/update}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code role}, {@code initial_destination}, {@code name}, {@code notify}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject updateParticipant() {
+        return call("updateParticipant", null);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/remove}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code notify}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject removeParticipant(Map<String, ?> params) {
+        return call("removeParticipant", params);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/remove}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code notify}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject removeParticipant(Object request) {
+        return call("removeParticipant", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/webinar/participants/remove}.
+     * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code notify}.
+     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
+     */
+    public JsonObject removeParticipant() {
+        return call("removeParticipant", null);
     }
 
     /**

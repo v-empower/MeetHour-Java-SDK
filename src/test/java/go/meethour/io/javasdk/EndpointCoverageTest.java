@@ -39,7 +39,7 @@ class EndpointCoverageTest {
 
     @Test
     void catalogueHasEveryPublicEndpoint() {
-        assertEquals(101, catalogue.size(), "spec/endpoints.json should list 101 endpoints");
+        assertEquals(114, catalogue.size(), "spec/endpoints.json should list 114 endpoints");
         assertEquals(catalogue.size(), Endpoints.all().size(), "registry size differs from the catalogue");
     }
 
@@ -84,6 +84,11 @@ class EndpointCoverageTest {
             assertEquals(e.get("auth").getAsBoolean(), ep.isAuth(), name + " auth");
             assertEquals(strings(e.getAsJsonArray("required")), ep.getRequired(), name + " required");
             assertEquals(strings(e.getAsJsonArray("optional")), ep.getOptional(), name + " optional");
+            assertEquals(e.has("multipart") ? strings(e.getAsJsonArray("multipart")) : List.of(), ep.getMultipart(),
+                    name + " multipart");
+            assertEquals(e.has("response") ? e.get("response").getAsString() : "json", ep.getResponse(),
+                    name + " response");
+            assertEquals(e.has("pending") ? e.get("pending").getAsString() : null, ep.getPending(), name + " pending");
         }
     }
 

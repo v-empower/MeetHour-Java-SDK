@@ -107,13 +107,26 @@ public final class Endpoints {
         add(new Endpoint("storage", "oneDriveAuth", "POST", "customer/onedriveauth", true, new String[] {"code", "code_verifier", "grant_type", "redirect_uri", "refresh_token"}, new String[] {"scope"}, true));
         add(new Endpoint("storage", "logoutCloudProviders", "POST", "customer/logoutCloudProviders", true, new String[] {"provider"}, new String[] {}, true));
         add(new Endpoint("account", "saveVoiceClonePreference", "POST", "customer/saveVoiceClonepreference", true, new String[] {"voiceClone"}, new String[] {}, true));
-        add(new Endpoint("webinars", "scheduleWebinar", "POST", "webinar/schedule", true, new String[] {"startAt", "endAt"}, new String[] {"room", "meeting_id", "topic", "title", "agenda", "passcode", "timezone", "options", "people", "setup", "visitorsToggleMode", "videoSource", "videoUrl", "videoSecureId", "durationSec", "loop", "waitingText", "waitingVideoUrl", "breakText", "breakVideoUrl"}, true));
+        add(new Endpoint("webinars", "scheduleWebinar", "POST", "webinar/schedule", true, new String[] {"startAt", "endAt"}, new String[] {"room", "meeting_id", "topic", "title", "agenda", "passcode", "timezone", "options", "people", "setup", "visitorsToggleMode", "videoSource", "videoUrl", "videoSecureId", "durationSec", "loop", "waitingText", "waitingVideoUrl", "breakText", "breakVideoUrl", "registration", "notify"}, true));
         add(new Endpoint("webinars", "viewWebinar", "POST", "webinar/view", true, new String[] {"room"}, new String[] {}, true));
         add(new Endpoint("webinars", "listWebinars", "POST", "webinar/list", true, new String[] {}, new String[] {}, true));
         add(new Endpoint("webinars", "deleteWebinar", "POST", "webinar/delete", true, new String[] {"room"}, new String[] {}, true));
         add(new Endpoint("webinars", "webinarToken", "POST", "webinar/token", true, new String[] {"room"}, new String[] {"role", "name", "email", "user_id", "initial_destination"}, true));
         add(new Endpoint("webinars", "createRegistrant", "POST", "webinar/registrants/create", true, new String[] {"room", "email", "first_name"}, new String[] {"last_name", "phone", "org", "job_title", "country", "answers"}, true));
         add(new Endpoint("webinars", "listRegistrants", "POST", "webinar/registrants/list", true, new String[] {"room"}, new String[] {"search", "limit", "offset"}, true));
+        add(new Endpoint("webinars", "viewRegistration", "POST", "webinar/registration/view", true, new String[] {}, new String[] {"room", "meeting_id"}, true));
+        add(new Endpoint("webinars", "updateRegistration", "POST", "webinar/registration/update", true, new String[] {}, new String[] {"room", "meeting_id", "mode", "open", "external_url", "capacity", "closes_at", "fields", "questions", "highlights", "show_speakers", "show_host", "show_seats_left", "landing", "price", "reminders", "remove_banner", "banner"}, true, new String[] {"banner"}, "json", null));
+        add(new Endpoint("webinars", "uploadRegistrationMedia", "POST", "webinar/registration/media", true, new String[] {"kind", "file"}, new String[] {"room", "meeting_id"}, true, new String[] {"file"}, "json", null));
+        add(new Endpoint("webinars", "viewRegistrant", "POST", "webinar/registrants/view", true, new String[] {}, new String[] {"room", "meeting_id", "registrant_id", "email"}, true));
+        add(new Endpoint("webinars", "deleteRegistrants", "POST", "webinar/registrants/delete", true, new String[] {}, new String[] {"room", "meeting_id", "registrant_id", "email", "registrant_ids"}, true));
+        add(new Endpoint("webinars", "resendRegistrantEmail", "POST", "webinar/registrants/resend", true, new String[] {}, new String[] {"room", "meeting_id", "registrant_id", "email"}, true));
+        add(new Endpoint("webinars", "importRegistrants", "POST", "webinar/registrants/import", true, new String[] {}, new String[] {"room", "meeting_id", "registrants", "contact_group_id"}, true));
+        add(new Endpoint("webinars", "exportRegistrants", "POST", "webinar/registrants/export", true, new String[] {}, new String[] {"room", "meeting_id"}, true, new String[] {}, "text", null));
+        add(new Endpoint("webinars", "listWebinarPayments", "POST", "webinar/payments/list", true, new String[] {}, new String[] {"room", "meeting_id"}, true));
+        add(new Endpoint("webinars", "listParticipants", "POST", "webinar/participants/list", true, new String[] {}, new String[] {"room", "meeting_id"}, true, new String[] {}, "json", "portal PR #1581"));
+        add(new Endpoint("webinars", "addParticipant", "POST", "webinar/participants/add", true, new String[] {"name", "role"}, new String[] {"room", "meeting_id", "email", "initial_destination", "id", "notify"}, true, new String[] {}, "json", "portal PR #1581"));
+        add(new Endpoint("webinars", "updateParticipant", "POST", "webinar/participants/update", true, new String[] {}, new String[] {"room", "meeting_id", "participant_id", "email", "role", "initial_destination", "name", "notify"}, true, new String[] {}, "json", "portal PR #1581"));
+        add(new Endpoint("webinars", "removeParticipant", "POST", "webinar/participants/remove", true, new String[] {}, new String[] {"room", "meeting_id", "participant_id", "email", "notify"}, true, new String[] {}, "json", "portal PR #1581"));
         add(new Endpoint("analytics", "meetingAnalyticsV13", "POST", "api/v1.3/customer/meeting_analytics", false, new String[] {"meeting_id"}, new String[] {"date"}, true));
     }
 

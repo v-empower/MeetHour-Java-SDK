@@ -25,6 +25,15 @@ import go.meethour.io.javasdk.types.UpcomingMeetings;
 import go.meethour.io.javasdk.types.UserDetails;
 import go.meethour.io.javasdk.types.ViewMeeting;
 
+/**
+ * The 1.0.x API helper, kept so existing code keeps working.
+ *
+ * @deprecated Use {@link go.meethour.io.javasdk.MeetHourClient}: it covers every v1.2 endpoint,
+ *             keeps its base URL and tokens per instance, throws typed exceptions instead of
+ *             returning {@code null}, and refreshes an expired token automatically. Each method
+ *             here names its replacement.
+ */
+@Deprecated
 public class ApiServices {
 
     private static final String BASE_URL = "https://api.meethour.io";
@@ -121,91 +130,123 @@ public class ApiServices {
         return null;
     }
 
+    /** @deprecated Use {@code MeetHourClient.auth().login(...)}. */
+    @Deprecated
     public String login(LoginType loginDetails) {
         String body = loginDetails.prepare();
         return postFetch(" ", "login", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.contacts().addContact(...)}. */
+    @Deprecated
     public String addcontact(AddContactType contactDetails, String access_token) {
         String body = contactDetails.prepare();
         return postFetch(access_token, "add_contact", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.contacts().listContacts(...)}. */
+    @Deprecated
     public String contacts(ContactsType contactObjects, String access_token) {
 
         String body = contactObjects.prepare();
         return postFetch(access_token, "contacts", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.contacts().editContact(...)}. */
+    @Deprecated
     public String editcontact(EditContactType contacts, String access_token) {
         String body = contacts.prepare();
         return postFetch(access_token, "edit_contact", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.meetings().scheduleMeeting(...)}. */
+    @Deprecated
     public String schedulemeeting(ScheduleMeetingType meeting, String access_token) {
         String body = meeting.prepare();
         return postFetch(access_token, "schedule_meeting", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.meetings().editMeeting(...)}. */
+    @Deprecated
     public String editmeeting(EditMeeting editmeeting, String access_token) {
 
         String body = editmeeting.prepare();
         return postFetch(access_token, "edit_meeting", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.meetings().generateJwt(...)}. */
+    @Deprecated
     public String generatejwt(GenerateJwt jwt, String access_token) {
         String body = jwt.prepare();
         return postFetch(access_token, "generate_jwt", body, null);
 
     }
 
+    /** @deprecated Use {@code MeetHourClient.meetings().completedMeetings(...)}. */
+    @Deprecated
     public String completedmeeting(CompletedMeetings completedmeeting, String access_token) {
         String body = completedmeeting.prepare();
         return postFetch(access_token, "completed_meetings", body, null);
 
     }
 
+    /** @deprecated Use {@code MeetHourClient.meetings().upcomingMeetings(...)}. */
+    @Deprecated
     public String upcomingmeeting(UpcomingMeetings upcomingmeeting, String access_token) {
 
         String body = upcomingmeeting.prepare();
         return postFetch(access_token, "upcoming_meetings", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.meetings().missedMeetings(...)}. */
+    @Deprecated
     public String missedmeeting(MissedMeetings missed, String access_token) {
 
         String body = missed.prepare();
         return postFetch(access_token, "missed_meetings", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.meetings().archiveMeeting(...)}. */
+    @Deprecated
     public String archivemeetings(ArchiveMeetings archive, String access_token) {
 
         String body = archive.prepare();
         return postFetch(access_token, "archive_meetings", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.meetings().viewMeeting(...)}. */
+    @Deprecated
     public String viewmeeting(ViewMeeting view, String access_token) {
 
         String body = view.prepare();
         return postFetch(access_token, "view_meetings", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.recordings().listRecordings(...)}. */
+    @Deprecated
     public String recordingList(RecordingsList record, String access_token) {
         String body = record.prepare();
         return postFetch(access_token, "recordings_list", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.auth().refreshToken(...)}. */
+    @Deprecated
     public String refreshtoken(RefreshToken refresh) {
 
         String body = refresh.prepare();
         return postFetch(" ", "refresh_token", body, null);
     }
 
+    /** @deprecated Use {@code MeetHourClient.utility().getTimezones(...)}. */
+    @Deprecated
     public String timeZone(TimeZone time, String access_token) {
         String body = time.prepare();
         return postFetch(access_token, "time_zone", body, null);
 
     }
 
+    /** @deprecated Use {@code MeetHourClient.account().getUserDetails(...)}. */
+    @Deprecated
     public String userdetails(UserDetails user, String access_token) {
         String body = user.prepare();
         return postFetch(access_token, "user_details", body, null);

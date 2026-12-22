@@ -1,0 +1,402 @@
+package go.meethour.io.javasdk;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import go.meethour.io.javasdk.exceptions.MeetHourApiException;
+import go.meethour.io.javasdk.exceptions.MeetHourException;
+import go.meethour.io.javasdk.exceptions.MeetHourNetworkException;
+import go.meethour.io.javasdk.exceptions.MeetHourValidationException;
+import go.meethour.io.javasdk.types.GenerateJwt;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+
+class MeetHourClientTest {
+
+    private MockWebServer server;
+
+    @BeforeEach
+    void start() throws IOException {
+        server = new MockWebServer();
+        server.start();
+    }
+
+    @AfterEach
+    void stop() throws IOException {
+        server.shutdown();
+    }
+
+    private String base() {
+        return server.url("/").toString();
+    }
+
+    private MeetHourClient.Builder builder() {
+        return MeetHourClient.builder().baseUrl(base()).timeout(Duration.ofSeconds(5));
+    }
+
+    private static MockResponse json(int status, String body) {
+        return new MockResponse().setResponseCode(status).setHeader("Content-Type", "application/json").setBody(body);
+    }
+
+    private RecordedRequest take() throws InterruptedException {
+        RecordedRequest r = server.takeRequest(5, TimeUnit.SECONDS);
+        if (r == null) {
+            throw new AssertionError("no request was received");
+        }
+        return r;
+    }
+
+    private static JsonObject body(RecordedRequest r) {
+        return JsonParser.parseString(r.getBody().readUtf8()).getAsJsonObject();
+    }
+
+    private static Map<String, Object> map(Object... kv) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) {
+            m.put((String) kv[i], kv[i + 1]);
+        }
+        return m;
+    }
+
+    @Test
+    void versionedEndpointUsesApiVersionPathAndBearerToken() throws Exception {
+        server.enqueue(json(200, "{\"success\":true,\"meeting\":{\"meeting_id\":\"MH1\"}}"));
+        MeetHourClient client = builder().accessToken("tok-1").build();
+
+        JsonObject res = client.meetings().viewMeeting(map("meeting_id", "MH1"));
+
+        assertEquals("MH1", res.getAsJsonObject("meeting").get("meeting_id").getAsString());
+        RecordedRequest r = take();
+        assertEquals("POST", r.getMethod());
+        assertEquals("/api/v1.2/meeting/viewmeeting", r.getPath());
+        assertEquals("Bearer tok-1", r.getHeader("Authorization"));
+        assertEquals("application/json", r.getHeader("Accept"));
+        assertTrue(r.getHeader("Content-Type").startsWith("application/json"));
+        assertEquals("meethour-java-sdk/" + MeetHourClient.VERSION, r.getHeader("User-Agent"));
+        assertEquals("MH1", body(r).get("meeting_id").getAsString());
+    }
+
+    @Test
+    void customBaseUrlAndApiVersionArePerInstance() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient a = builder().apiVersion("v9.9").accessToken("a").build();
+        MeetHourClient b = builder().accessToken("b").build();
+
+        a.meetings().upcomingMeetings();
+        b.meetings().upcomingMeetings();
+
+        RecordedRequest ra = take();
+        RecordedRequest rb = take();
+        assertEquals("/api/v9.9/meeting/upcomingmeetings", ra.getPath());
+        assertEquals("Bearer a", ra.getHeader("Authorization"));
+        assertEquals("/api/v1.2/meeting/upcomingmeetings", rb.getPath());
+        assertEquals("Bearer b", rb.getHeader("Authorization"));
+    }
+
+    @Test
+    void unversionedEndpointsUseThePathAsIs() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        client.analytics().meetingAnalyticsV13(map("meeting_id", "MH1"));
+
+        assertEquals("/api/v1.3/customer/meeting_analytics", take().getPath());
+    }
+
+    @Test
+    void publicEndpointSendsNoAuthorizationHeader() throws Exception {
+        server.enqueue(json(200, "{\"success\":true,\"timezones\":[]}"));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        client.utility().getTimezones();
+
+        RecordedRequest r = take();
+        assertEquals("/api/v1.2/getTimezone", r.getPath());
+        assertNull(r.getHeader("Authorization"));
+    }
+
+    @Test
+    void loginUsesClientCredentialsAndStoresTokens() throws Exception {
+        server.enqueue(json(200, "{\"token_type\":\"Bearer\",\"access_token\":\"acc\",\"refresh_token\":\"ref\"}"));
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().clientId("cid").clientSecret("sec").build();
+
+        client.login("user@example.com", "pw");
+        client.account().getUserDetails();
+
+        RecordedRequest login = take();
+        assertEquals("/oauth/token", login.getPath());
+        JsonObject b = body(login);
+        assertEquals("password", b.get("grant_type").getAsString());
+        assertEquals("cid", b.get("client_id").getAsString());
+        assertEquals("sec", b.get("client_secret").getAsString());
+        assertEquals("user@example.com", b.get("username").getAsString());
+        assertEquals("pw", b.get("password").getAsString());
+        assertNull(login.getHeader("Authorization"));
+        assertEquals("acc", client.getAccessToken());
+        assertEquals("ref", client.getRefreshToken());
+        assertEquals("Bearer acc", take().getHeader("Authorization"));
+    }
+
+    @Test
+    void refreshTokenUsesStoredRefreshToken() throws Exception {
+        server.enqueue(json(200, "{\"access_token\":\"acc2\",\"refresh_token\":\"ref2\"}"));
+        MeetHourClient client = builder().clientId("cid").clientSecret("sec").refreshToken("ref1").build();
+
+        client.refreshToken();
+
+        JsonObject b = body(take());
+        assertEquals("refresh_token", b.get("grant_type").getAsString());
+        assertEquals("ref1", b.get("refresh_token").getAsString());
+        assertEquals("acc2", client.getAccessToken());
+        assertEquals("ref2", client.getRefreshToken());
+    }
+
+    @Test
+    void forgotPasswordPostsToVersionedForgotpassword() throws Exception {
+        server.enqueue(json(200, "{\"success\":true,\"message\":\"sent\"}"));
+        MeetHourClient client = builder().clientId("cid").clientSecret("sec").build();
+
+        client.forgotPassword("user@example.com");
+
+        RecordedRequest r = take();
+        assertEquals("/api/v1.2/forgotpassword", r.getPath());
+        JsonObject b = body(r);
+        assertEquals("cid", b.get("client_id").getAsString());
+        assertEquals("user@example.com", b.get("email").getAsString());
+    }
+
+    @Test
+    void missingRequiredFieldsThrowBeforeSending() {
+        MeetHourClient client = builder().accessToken("t").build();
+        Map<String, Object> params = new HashMap<>();
+        params.put("meeting_name", "Standup");
+        params.put("passcode", "");
+
+        MeetHourValidationException e = assertThrows(MeetHourValidationException.class,
+                () -> client.meetings().scheduleMeeting(params));
+
+        assertEquals("scheduleMeeting", e.getEndpoint());
+        assertTrue(e.getMissingFields().contains("passcode"));
+        assertTrue(e.getMissingFields().contains("meeting_date"));
+        assertTrue(!e.getMissingFields().contains("meeting_name"));
+        assertEquals(0, server.getRequestCount());
+    }
+
+    @Test
+    void extraKeysArePassedThrough() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        client.contacts().addContact(map("email", "a@b.c", "firstname", "A", "brand_new_field", List.of(1, 2)));
+
+        JsonObject b = body(take());
+        assertEquals(2, b.getAsJsonArray("brand_new_field").size());
+    }
+
+    @Test
+    void legacyRequestTypesAreAccepted() throws Exception {
+        server.enqueue(json(200, "{\"success\":true,\"jwt\":\"x\"}"));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        client.meetings().generateJwt(new GenerateJwt("MH42"));
+
+        RecordedRequest r = take();
+        assertEquals("/api/v1.2/getjwt", r.getPath());
+        assertEquals("MH42", body(r).get("meeting_id").getAsString());
+    }
+
+    @Test
+    void jsonObjectAndStringParametersAreAccepted() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().accessToken("t").build();
+        JsonObject o = new JsonObject();
+        o.addProperty("recording_id", 7);
+
+        client.recordings().getRecording(o);
+        client.recordings().getRecording("{\"recording_id\":8}");
+
+        assertEquals(7, body(take()).get("recording_id").getAsInt());
+        assertEquals(8, body(take()).get("recording_id").getAsInt());
+    }
+
+    @Test
+    void flatMethodsHitTheSameEndpoint() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        client.scheduleWebinar(map("startAt", "2026-12-30 10:00", "endAt", "2026-12-30 11:00"));
+
+        assertEquals("/api/v1.2/webinar/schedule", take().getPath());
+    }
+
+    @Test
+    void getEndpointSendsQueryAndNoBody() throws Exception {
+        server.enqueue(json(200, "{\"success\":true,\"data\":{}}"));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        server.enqueue(json(200, "{\"success\":true}"));
+
+        client.account().getUserDetailsFromToken();
+        client.account().getUserDetailsFromToken(map("include", "a b"));
+
+        RecordedRequest r = take();
+        assertEquals("GET", r.getMethod());
+        assertEquals("/api/v1.2/userdetails", r.getPath());
+        assertEquals(0, r.getBodySize());
+        assertEquals("Bearer t", r.getHeader("Authorization"));
+        assertEquals("/api/v1.2/userdetails?include=a+b", take().getPath());
+    }
+
+    @Test
+    void httpErrorBecomesApiExceptionWithDetails() {
+        String body = "{\"success\":false,\"code\":422,\"message\":\"The given data was invalid.\","
+                + "\"errors\":{\"email\":[\"The email field is required.\"]}}";
+        server.enqueue(json(422, body));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        MeetHourApiException e = assertThrows(MeetHourApiException.class,
+                () -> client.contacts().addContact(map("email", "x", "firstname", "y")));
+
+        assertEquals(422, e.getStatus());
+        assertEquals("422", e.getCode());
+        assertEquals("The given data was invalid.", e.getMessage());
+        assertTrue(e.getErrors().has("email"));
+        assertEquals(body, e.getBody());
+    }
+
+    @Test
+    void successFalseWithHttp200IsAnError() {
+        server.enqueue(json(200, "{\"success\":false,\"message\":\"Meeting not found\"}"));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        MeetHourApiException e = assertThrows(MeetHourApiException.class,
+                () -> client.meetings().viewMeeting(map("meeting_id", "nope")));
+
+        assertEquals(200, e.getStatus());
+        assertEquals("Meeting not found", e.getMessage());
+    }
+
+    @Test
+    void nonJsonErrorBodyIsKept() {
+        server.enqueue(new MockResponse().setResponseCode(502).setBody("<html>Bad gateway</html>"));
+        MeetHourClient client = builder().accessToken("t").build();
+
+        MeetHourApiException e = assertThrows(MeetHourApiException.class, () -> client.meetings().upcomingMeetings());
+
+        assertEquals(502, e.getStatus());
+        assertEquals("<html>Bad gateway</html>", e.getBody());
+    }
+
+    @Test
+    void unauthorizedRefreshesOnceAndRetries() throws Exception {
+        server.enqueue(json(401, "{\"message\":\"Unauthenticated.\"}"));
+        server.enqueue(json(200, "{\"access_token\":\"new-acc\",\"refresh_token\":\"new-ref\"}"));
+        server.enqueue(json(200, "{\"success\":true,\"meetings\":[]}"));
+        MeetHourClient client = builder().accessToken("old").refreshToken("ref").clientId("cid").clientSecret("sec")
+                .build();
+
+        JsonObject res = client.meetings().upcomingMeetings();
+
+        assertTrue(res.get("success").getAsBoolean());
+        RecordedRequest first = take();
+        RecordedRequest refresh = take();
+        RecordedRequest retry = take();
+        assertEquals("Bearer old", first.getHeader("Authorization"));
+        assertEquals("/oauth/token", refresh.getPath());
+        JsonObject rb = body(refresh);
+        assertEquals("refresh_token", rb.get("grant_type").getAsString());
+        assertEquals("ref", rb.get("refresh_token").getAsString());
+        assertEquals("/api/v1.2/meeting/upcomingmeetings", retry.getPath());
+        assertEquals("Bearer new-acc", retry.getHeader("Authorization"));
+        assertEquals("new-acc", client.getAccessToken());
+        assertEquals("new-ref", client.getRefreshToken());
+    }
+
+    @Test
+    void secondUnauthorizedIsNotRetriedAgain() {
+        server.enqueue(json(401, "{\"message\":\"Unauthenticated.\"}"));
+        server.enqueue(json(200, "{\"access_token\":\"new-acc\"}"));
+        server.enqueue(json(401, "{\"message\":\"Unauthenticated.\"}"));
+        MeetHourClient client = builder().accessToken("old").refreshToken("ref").clientId("cid").clientSecret("sec")
+                .build();
+
+        MeetHourApiException e = assertThrows(MeetHourApiException.class, () -> client.meetings().upcomingMeetings());
+
+        assertEquals(401, e.getStatus());
+        assertEquals(3, server.getRequestCount());
+    }
+
+    @Test
+    void unauthorizedWithoutRefreshCredentialsThrows() {
+        server.enqueue(json(401, "{\"message\":\"Unauthenticated.\"}"));
+        MeetHourClient client = builder().accessToken("old").build();
+
+        MeetHourApiException e = assertThrows(MeetHourApiException.class, () -> client.meetings().upcomingMeetings());
+
+        assertEquals(401, e.getStatus());
+        assertEquals("Unauthenticated.", e.getMessage());
+        assertEquals(1, server.getRequestCount());
+    }
+
+    @Test
+    void transportFailureIsANetworkException() throws IOException {
+        MeetHourClient client = builder().accessToken("t").build();
+        server.shutdown();
+
+        MeetHourNetworkException e = assertThrows(MeetHourNetworkException.class,
+                () -> client.meetings().upcomingMeetings());
+
+        assertTrue(e.getCause() instanceof IOException);
+        assertTrue(e instanceof MeetHourException);
+    }
+
+    @Test
+    void nonObjectResponseIsWrappedInData() {
+        server.enqueue(json(200, "[1,2,3]"));
+        MeetHourClient client = builder().build();
+
+        JsonObject res = client.utility().getCountries();
+
+        assertEquals(3, res.getAsJsonArray("data").size());
+    }
+
+    @Test
+    void unknownEndpointNameIsRejected() {
+        MeetHourClient client = builder().build();
+        assertThrows(IllegalArgumentException.class, () -> client.call("noSuchThing", null));
+    }
+
+    @Test
+    void defaultsAreTheProductionApi() {
+        MeetHourClient client = MeetHourClient.builder().build();
+        assertEquals("https://api.meethour.io", client.getBaseUrl());
+        assertEquals("v1.2", client.getApiVersion());
+        assertEquals(Duration.ofSeconds(30), client.getTimeout());
+        assertEquals("https://api.meethour.io/api/v1.2/meeting/schedulemeeting",
+                client.urlFor(Endpoints.get("scheduleMeeting")));
+        assertEquals("https://api.meethour.io/oauth/token", client.urlFor(Endpoints.get("login")));
+        assertSame(client.meetings(), client.meetings());
+    }
+}

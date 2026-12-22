@@ -26,6 +26,8 @@ public class ScheduleMeetingType {
     private String is_recurring;
     private int is_show_portal = 0;
     private String meeting_topic;
+    private String meeting_agenda;
+    private String instructions;
     private String monthlyBy;
     private String monthlyByDay;
     private String monthlyByWeekday;
@@ -54,6 +56,31 @@ public class ScheduleMeetingType {
         this.hostusers = hostusers;
     }
 
+    // Optional fields: the setters return this, so calls can be chained.
+    public ScheduleMeetingType setAgenda(String agenda) { this.agenda = agenda; return this; }
+    public ScheduleMeetingType setDefaultRecordingStorage(String defaultRecordingStorage) { this.default_recording_storage = defaultRecordingStorage; return this; }
+    public ScheduleMeetingType setDurationHr(Integer durationHr) { this.duration_hr = durationHr; return this; }
+    public ScheduleMeetingType setDurationMin(Integer durationMin) { this.duration_min = durationMin; return this; }
+    public ScheduleMeetingType setEnablePreRegistration(Integer enablePreRegistration) { this.enable_pre_registration = enablePreRegistration; return this; }
+    /** END_DATETIME, END_TIMES or NO_END. */
+    public ScheduleMeetingType setEndBy(String endBy) { this.endBy = endBy; return this; }
+    public ScheduleMeetingType setEndDateTime(String endDateTime) { this.end_date_time = endDateTime; return this; }
+    public ScheduleMeetingType setEndTimes(Integer endTimes) { this.end_times = endTimes; return this; }
+    public ScheduleMeetingType setGroups(List<Object> groups) { this.groups = groups; return this; }
+    /** "1" for a recurring meeting. */
+    public ScheduleMeetingType setIsRecurring(String isRecurring) { this.is_recurring = isRecurring; return this; }
+    public ScheduleMeetingType setInstructions(String instructions) { this.instructions = instructions; return this; }
+    public ScheduleMeetingType setMeetingTopic(String meetingTopic) { this.meeting_topic = meetingTopic; return this; }
+    public ScheduleMeetingType setMeetingAgenda(String meetingAgenda) { this.meeting_agenda = meetingAgenda; return this; }
+    public ScheduleMeetingType setMonthlyBy(String monthlyBy) { this.monthlyBy = monthlyBy; return this; }
+    public ScheduleMeetingType setMonthlyByDay(String monthlyByDay) { this.monthlyByDay = monthlyByDay; return this; }
+    public ScheduleMeetingType setMonthlyByWeekday(String monthlyByWeekday) { this.monthlyByWeekday = monthlyByWeekday; return this; }
+    public ScheduleMeetingType setMonthlyByWeekdayIndex(String monthlyByWeekdayIndex) { this.monthlyByWeekdayIndex = monthlyByWeekdayIndex; return this; }
+    /** daily, weekly or monthly. */
+    public ScheduleMeetingType setRecurringType(String recurringType) { this.recurring_type = recurringType; return this; }
+    public ScheduleMeetingType setRepeatInterval(Integer repeatInterval) { this.repeat_interval = repeatInterval; return this; }
+    public ScheduleMeetingType setWeeklyWeekDays(Integer weeklyWeekDays) { this.weeklyWeekDays = weeklyWeekDays; return this; }
+
     public String prepare() {
         Map<String, Object> scheduleMeeting = new HashMap<String, Object>();
         scheduleMeeting.put("default_recording_storage", default_recording_storage);
@@ -79,7 +106,7 @@ public class ScheduleMeetingType {
         if (endBy != null)
             scheduleMeeting.put("endBy", endBy);
         if (end_date_time != null)
-            scheduleMeeting.put("endDateTime", end_date_time);
+            scheduleMeeting.put("end_date_time", end_date_time);
         if (end_times != null)
             scheduleMeeting.put("end_times", end_times);
         if (groups != null)
@@ -90,6 +117,10 @@ public class ScheduleMeetingType {
             scheduleMeeting.put("is_recurring", is_recurring);
         if (meeting_topic != null)
             scheduleMeeting.put("meeting_topic", meeting_topic);
+        if (meeting_agenda != null)
+            scheduleMeeting.put("meeting_agenda", meeting_agenda);
+        if (instructions != null)
+            scheduleMeeting.put("instructions", instructions);
         if (monthlyBy != null)
             scheduleMeeting.put("monthlyBy", monthlyBy);
         if (monthlyByDay != null)

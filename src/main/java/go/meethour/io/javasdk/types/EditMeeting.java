@@ -32,9 +32,44 @@ public class EditMeeting {
     private String meetingTopic;
     private List<Object> oldAttend;
     private List<String> options;
+    // Presentation mode, share audio, share video: 1 = on, 0 = off, null = not sent.
+    // Not sent on schedule means on; not sent on edit keeps the saved value.
+    private Integer presentationMode;
+    private Integer shareAudio;
+    private Integer shareVideo;
 
     public EditMeeting(String meeting_id) {
         this.meeting_id = meeting_id;
+    }
+
+    /** {@code presentation_mode}: 1 on, 0 off, null not sent. Needs the Meet Hour portal release with this option; older servers ignore it. */
+    public EditMeeting setPresentationMode(Integer presentationMode) {
+        this.presentationMode = presentationMode;
+        return this;
+    }
+
+    public Integer getPresentationMode() {
+        return presentationMode;
+    }
+
+    /** {@code share_audio}: 1 on, 0 off, null not sent. */
+    public EditMeeting setShareAudio(Integer shareAudio) {
+        this.shareAudio = shareAudio;
+        return this;
+    }
+
+    public Integer getShareAudio() {
+        return shareAudio;
+    }
+
+    /** {@code share_video}: 1 on, 0 off, null not sent. */
+    public EditMeeting setShareVideo(Integer shareVideo) {
+        this.shareVideo = shareVideo;
+        return this;
+    }
+
+    public Integer getShareVideo() {
+        return shareVideo;
     }
 
     public String prepare() {
@@ -81,6 +116,12 @@ public class EditMeeting {
             editMeeting.put("repeatInterval", repeatInterval);
         if (recurringType != null)
             editMeeting.put("recurringType", recurringType);
+        if (presentationMode != null)
+            editMeeting.put("presentation_mode", presentationMode);
+        if (shareAudio != null)
+            editMeeting.put("share_audio", shareAudio);
+        if (shareVideo != null)
+            editMeeting.put("share_video", shareVideo);
         Gson gson = new Gson();
         return gson.toJson(editMeeting);
     }

@@ -25,6 +25,7 @@ import go.meethour.io.javasdk.exceptions.MeetHourApiException;
 import go.meethour.io.javasdk.exceptions.MeetHourException;
 import go.meethour.io.javasdk.exceptions.MeetHourNetworkException;
 import go.meethour.io.javasdk.exceptions.MeetHourValidationException;
+import go.meethour.io.javasdk.types.EditMeeting;
 import go.meethour.io.javasdk.types.GenerateJwt;
 import go.meethour.io.javasdk.types.ScheduleMeetingType;
 import okhttp3.mockwebserver.MockResponse;
@@ -251,6 +252,53 @@ class MeetHourClientTest {
         assertEquals("[2]", body(take()).get("weeklyWeekDays").toString());
         assertTrue(legacy.prepare().contains("\"weeklyWeekDays\":[2]"));
         assertTrue(legacy.setWeeklyWeekDays(List.of(1, 3)).prepare().contains("\"weeklyWeekDays\":[1,3]"));
+    }
+
+    @Test
+    void presentationAndShareOptionsAreSentOnlyWhenSet() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            server.enqueue(json(200, "{\"success\":true}"));
+        }
+        MeetHourClient client = builder().accessToken("t").build();
+        Map<String, Object> schedule = map("meeting_name", "Sync", "passcode", "123456", "meeting_date", "30-12-2026",
+                "meeting_time", "10:00", "meeting_meridiem", "AM", "duration_hr", 1, "duration_min", 0,
+                "timezone", "UTC");
+
+        client.meetings().scheduleMeeting(schedule);
+        schedule.put("presentation_mode", 0);
+        schedule.put("share_audio", 1);
+        schedule.put("share_video", 0);
+        client.meetings().scheduleMeeting(schedule);
+        client.meetings().editMeeting(map("meeting_id", "MH1", "meeting_date", "30-12-2026", "meeting_time", "10:00",
+                "meeting_meridiem", "AM", "duration_hr", 1, "duration_min", 0, "timezone", "UTC"));
+        client.meetings().editPersonalMeeting(map("id", 5, "meeting_id", "MH1", "meeting_name", "Room",
+                "meeting_description", "Daily room", "meeting_password", "x", "share_video", 1));
+
+        JsonObject unset = body(take());
+        assertTrue(!unset.has("presentation_mode") && !unset.has("share_audio") && !unset.has("share_video"));
+        JsonObject set = body(take());
+        assertEquals(0, set.get("presentation_mode").getAsInt());
+        assertEquals(1, set.get("share_audio").getAsInt());
+        assertEquals(0, set.get("share_video").getAsInt());
+        JsonObject edit = body(take());
+        assertTrue(!edit.has("presentation_mode") && !edit.has("share_audio") && !edit.has("share_video"));
+        assertEquals(1, body(take()).get("share_video").getAsInt());
+
+        ScheduleMeetingType legacy = new ScheduleMeetingType("Sync", "123456", "10:00", "AM", "30-12-2026", "UTC",
+                0, 0, null, null, null);
+        assertTrue(!legacy.prepare().contains("share_audio"));
+        String prepared = legacy.setPresentationMode(1).setShareAudio(0).setShareVideo(1).prepare();
+        assertTrue(prepared.contains("\"presentation_mode\":1"));
+        assertTrue(prepared.contains("\"share_audio\":0"));
+        assertTrue(prepared.contains("\"share_video\":1"));
+        EditMeeting legacyEdit = new EditMeeting("MH1");
+        assertTrue(!legacyEdit.prepare().contains("presentation_mode"));
+        assertTrue(legacyEdit.setPresentationMode(0).prepare().contains("\"presentation_mode\":0"));
+        for (String name : new String[] {"scheduleMeeting", "editMeeting", "editPersonalMeeting"}) {
+            for (String field : new String[] {"presentation_mode", "share_audio", "share_video"}) {
+                assertTrue(Endpoints.get(name).getOptional().contains(field), name + " " + field);
+            }
+        }
     }
 
     @Test

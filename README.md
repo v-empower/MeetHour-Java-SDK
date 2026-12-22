@@ -178,6 +178,26 @@ private and not part of this SDK.
 For weekly recurring meetings, `weeklyWeekDays` is an array of weekdays (`List.of(1, 3)`). A single value is sent as a
 one-item array, and `ScheduleMeetingType.setWeeklyWeekDays` takes either an `Integer` or a `List<Integer>`.
 
+**Presentation mode, share audio, share video.** `scheduleMeeting`, `editMeeting` and `editPersonalMeeting` take
+optional `presentation_mode`, `share_audio` and `share_video` (`1` on, `0` off). They are sent only when you set
+them:
+
+- Left out on schedule, the option is on.
+- Left out on edit, the saved value is kept.
+
+The server also accepts them as `meeting_settings` keys (`PRESENTATION_MODE`, `SHARE_AUDIO`, `SHARE_VIDEO`) or as
+`options[]` entries; the first one sent wins. `ScheduleMeetingType` and `EditMeeting` have `setPresentationMode`,
+`setShareAudio` and `setShareVideo` (`Integer`, `null` = not sent). `viewMeeting` and `personalRoom` return them in
+`meeting.settings`, and `getAvailableFeatures` lists them. They need the Meet Hour portal release that added them;
+an older server ignores them.
+
+```java
+client.meetings().scheduleMeeting(Map.of(
+        "meeting_name", "Town hall", "passcode", "123456", "meeting_date", "30-12-2026",
+        "meeting_time", "10:00", "meeting_meridiem", "AM", "duration_hr", 1, "duration_min", 0,
+        "timezone", "UTC", "presentation_mode", 1, "share_audio", 1, "share_video", 0));
+```
+
 #### `auth()`
 
 | Method | HTTP | Path | Required fields | Auth |

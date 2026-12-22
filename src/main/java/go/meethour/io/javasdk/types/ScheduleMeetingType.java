@@ -37,6 +37,11 @@ public class ScheduleMeetingType {
     private List<Integer> weeklyWeekDaysList;
     private List<String> attend;
     private List<String> hostusers;
+    // Presentation mode, share audio, share video: 1 = on, 0 = off, null = not sent.
+    // Not sent on schedule means on; not sent on edit keeps the saved value.
+    private Integer presentationMode;
+    private Integer shareAudio;
+    private Integer shareVideo;
 
     // New constructor
     public ScheduleMeetingType(String meeting_name, String passcode, String meeting_time, String meeting_meridiem,
@@ -76,6 +81,36 @@ public class ScheduleMeetingType {
             return weeklyWeekDaysList;
         }
         return weeklyWeekDays == null ? null : java.util.Collections.singletonList(weeklyWeekDays);
+    }
+
+    /** {@code presentation_mode}: 1 on, 0 off, null not sent. Needs the Meet Hour portal release with this option; older servers ignore it. */
+    public ScheduleMeetingType setPresentationMode(Integer presentationMode) {
+        this.presentationMode = presentationMode;
+        return this;
+    }
+
+    public Integer getPresentationMode() {
+        return presentationMode;
+    }
+
+    /** {@code share_audio}: 1 on, 0 off, null not sent. */
+    public ScheduleMeetingType setShareAudio(Integer shareAudio) {
+        this.shareAudio = shareAudio;
+        return this;
+    }
+
+    public Integer getShareAudio() {
+        return shareAudio;
+    }
+
+    /** {@code share_video}: 1 on, 0 off, null not sent. */
+    public ScheduleMeetingType setShareVideo(Integer shareVideo) {
+        this.shareVideo = shareVideo;
+        return this;
+    }
+
+    public Integer getShareVideo() {
+        return shareVideo;
     }
 
     public String prepare() {
@@ -133,6 +168,12 @@ public class ScheduleMeetingType {
         else if (weeklyWeekDays != null)
             scheduleMeeting.put("weeklyWeekDays", java.util.Collections.singletonList(weeklyWeekDays));
 
+        if (presentationMode != null)
+            scheduleMeeting.put("presentation_mode", presentationMode);
+        if (shareAudio != null)
+            scheduleMeeting.put("share_audio", shareAudio);
+        if (shareVideo != null)
+            scheduleMeeting.put("share_video", shareVideo);
         Gson gson = new Gson();
         return gson.toJson(scheduleMeeting);
     }

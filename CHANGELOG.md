@@ -17,6 +17,10 @@ All notable changes to this SDK are documented here. The project follows [Semant
 - `forgotPassword(...)`, posting to `POST /api/v1.2/forgotpassword`.
 - `weeklyWeekDays` is always sent as an array; `ScheduleMeetingType.setWeeklyWeekDays` takes an `Integer` (sent as
   a one-item array) or a `List<Integer>`.
+- Optional `presentation_mode`, `share_audio` and `share_video` (1/0) on `scheduleMeeting`, `editMeeting` and
+  `editPersonalMeeting`. `ScheduleMeetingType` and `EditMeeting` gain nullable `Integer` setters for them, sent only
+  when set. Left out on schedule means on; left out on edit keeps the saved value. Needs the matching portal
+  release; older servers ignore them.
 - Webhook helpers: `Webhooks.verifySignature(rawBody, signature, secret)` (HMAC-SHA256 hex, constant time) and
   `Webhooks.parseEvent(rawBody)`.
 - `spec/endpoints.json` (endpoint catalogue) and a test that fails if any catalogue endpoint has no method, or if a

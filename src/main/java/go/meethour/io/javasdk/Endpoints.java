@@ -19,8 +19,8 @@ public final class Endpoints {
         add(new Endpoint("meetings", "generateJwt", "POST", "getjwt", true, new String[] {"meeting_id"}, new String[] {"app_user_email", "app_user_id", "app_user_name", "config", "contact_id", "is_host", "role", "ui_config"}, true));
         add(new Endpoint("auth", "forgotPassword", "POST", "forgotpassword", true, new String[] {"client_id", "client_secret", "email"}, new String[] {}, false));
         add(new Endpoint("account", "getUserDetailsFromToken", "GET", "userdetails", true, new String[] {}, new String[] {}, true));
-        add(new Endpoint("utility", "getCountries", "POST", "getCountrylist", true, new String[] {}, new String[] {}, false));
-        add(new Endpoint("utility", "getTimezones", "POST", "getTimezone", true, new String[] {}, new String[] {}, false));
+        add(new Endpoint("utility", "getCountries", "POST", "getCountrylist", true, new String[] {}, new String[] {}, true));
+        add(new Endpoint("utility", "getTimezones", "POST", "getTimezone", true, new String[] {}, new String[] {}, true));
         add(new Endpoint("account", "getDashboard", "POST", "customer/dashboard", true, new String[] {}, new String[] {"filter_by_subscription_id", "isEmailVerified", "isEnabledForEmailVerification", "isEnabledForSmsVerification", "isEnabledForVerification", "isSMSVerified", "isSkipEnabledForEmailVerification", "isSkipEnabledForSmsVerification", "isSkipEnabledForVerification", "max_livestreams_allowed", "notifications_count", "personal_meeting", "summary_report", "total_user_contacts", "total_user_recordings"}, true));
         add(new Endpoint("account", "changePassword", "POST", "customer/changepassword", true, new String[] {"connewpwd", "cpwd", "newpwd"}, new String[] {}, true));
         add(new Endpoint("account", "editProfile", "POST", "customer/editprofile", true, new String[] {"email", "mobile", "name"}, new String[] {"country", "country_code", "gender", "organization", "picture", "timezone"}, true));

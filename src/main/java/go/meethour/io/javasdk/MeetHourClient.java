@@ -71,6 +71,10 @@ public final class MeetHourClient {
 
     private static final Gson GSON = new Gson();
 
+    /** Endpoints whose {@code contact_id} is a list of contact ids. */
+    private static final java.util.Set<String> CONTACT_ID_LISTS = java.util.Set.of(
+            "addContactsToGroup", "removeContactsFromGroup");
+
     private final String baseUrl;
     private final String apiVersion;
     private final Duration timeout;
@@ -270,12 +274,12 @@ public final class MeetHourClient {
     }
 
     private void fillDefaults(Endpoint endpoint, JsonObject body) {
-        // The API expects weeklyWeekDays as an array of weekdays; accept a single value too.
-        JsonElement weekDays = body.get("weeklyWeekDays");
-        if (endpoint.accepts("weeklyWeekDays") && weekDays != null && weekDays.isJsonPrimitive()) {
-            JsonArray days = new JsonArray();
-            days.add(weekDays);
-            body.add("weeklyWeekDays", days);
+        // Fields the API expects as arrays; a single value is wrapped for compatibility.
+        if (endpoint.accepts("weeklyWeekDays")) {
+            wrapInArray(body, "weeklyWeekDays");
+        }
+        if (CONTACT_ID_LISTS.contains(endpoint.getName())) {
+            wrapInArray(body, "contact_id");
         }
         if (endpoint.accepts("client_id") && clientId != null && isMissing(body, "client_id")) {
             body.addProperty("client_id", clientId);
@@ -294,6 +298,15 @@ public final class MeetHourClient {
             if (stored != null && isMissing(body, "refresh_token")) {
                 body.addProperty("refresh_token", stored);
             }
+        }
+    }
+
+    private static void wrapInArray(JsonObject body, String field) {
+        JsonElement value = body.get(field);
+        if (value != null && value.isJsonPrimitive()) {
+            JsonArray array = new JsonArray();
+            array.add(value);
+            body.add(field, array);
         }
     }
 
@@ -340,7 +353,15 @@ public final class MeetHourClient {
                 && !success.getAsBoolean()) {
             throw MeetHourApiException.fromResponse(status, raw, json);
         }
+        // oauth/token answers wrong credentials with HTTP 200 and {"error": ...} but no token.
+        if (isTokenEndpoint(endpoint) && stringField(json, "access_token") == null) {
+            throw MeetHourApiException.fromResponse(status, raw, json);
+        }
         return json;
+    }
+
+    private static boolean isTokenEndpoint(Endpoint endpoint) {
+        return "login".equals(endpoint.getName()) || "refreshToken".equals(endpoint.getName());
     }
 
     private boolean canRefresh() {
@@ -667,7 +688,7 @@ public final class MeetHourClient {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getCountrylist} (no access token needed).
+     * POST {@code /api/{apiVersion}/getCountrylist}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getCountries(Map<String, ?> params) {
@@ -675,7 +696,7 @@ public final class MeetHourClient {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getCountrylist} (no access token needed).
+     * POST {@code /api/{apiVersion}/getCountrylist}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getCountries(Object request) {
@@ -683,7 +704,7 @@ public final class MeetHourClient {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getCountrylist} (no access token needed).
+     * POST {@code /api/{apiVersion}/getCountrylist}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getCountries() {
@@ -691,7 +712,7 @@ public final class MeetHourClient {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getTimezone} (no access token needed).
+     * POST {@code /api/{apiVersion}/getTimezone}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getTimezones(Map<String, ?> params) {
@@ -699,7 +720,7 @@ public final class MeetHourClient {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getTimezone} (no access token needed).
+     * POST {@code /api/{apiVersion}/getTimezone}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getTimezones(Object request) {
@@ -707,7 +728,7 @@ public final class MeetHourClient {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getTimezone} (no access token needed).
+     * POST {@code /api/{apiVersion}/getTimezone}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getTimezones() {

@@ -14,7 +14,7 @@ public final class UtilityService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getCountrylist} (no access token needed).
+     * POST {@code /api/{apiVersion}/getCountrylist}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getCountries(Map<String, ?> params) {
@@ -22,7 +22,7 @@ public final class UtilityService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getCountrylist} (no access token needed).
+     * POST {@code /api/{apiVersion}/getCountrylist}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getCountries(Object request) {
@@ -30,7 +30,7 @@ public final class UtilityService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getCountrylist} (no access token needed).
+     * POST {@code /api/{apiVersion}/getCountrylist}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getCountries() {
@@ -38,7 +38,7 @@ public final class UtilityService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getTimezone} (no access token needed).
+     * POST {@code /api/{apiVersion}/getTimezone}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getTimezones(Map<String, ?> params) {
@@ -46,7 +46,7 @@ public final class UtilityService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getTimezone} (no access token needed).
+     * POST {@code /api/{apiVersion}/getTimezone}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getTimezones(Object request) {
@@ -54,7 +54,7 @@ public final class UtilityService extends BaseService {
     }
 
     /**
-     * POST {@code /api/{apiVersion}/getTimezone} (no access token needed).
+     * POST {@code /api/{apiVersion}/getTimezone}.
      * <p>Required: none.<br>Optional: none.
      */
     public JsonObject getTimezones() {

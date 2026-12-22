@@ -127,14 +127,69 @@ class MeetHourClientTest {
 
     @Test
     void publicEndpointSendsNoAuthorizationHeader() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().accessToken("t").clientId("cid").clientSecret("sec").build();
+
+        client.forgotPassword("user@example.com");
+
+        assertNull(take().getHeader("Authorization"));
+    }
+
+    @Test
+    void timezonesAndCountriesSendTheBearerToken() throws Exception {
         server.enqueue(json(200, "{\"success\":true,\"timezones\":[]}"));
+        server.enqueue(json(200, "{\"success\":true,\"countries\":[]}"));
         MeetHourClient client = builder().accessToken("t").build();
 
         client.utility().getTimezones();
+        client.utility().getCountries();
 
-        RecordedRequest r = take();
-        assertEquals("/api/v1.2/getTimezone", r.getPath());
-        assertNull(r.getHeader("Authorization"));
+        RecordedRequest tz = take();
+        assertEquals("/api/v1.2/getTimezone", tz.getPath());
+        assertEquals("Bearer t", tz.getHeader("Authorization"));
+        RecordedRequest countries = take();
+        assertEquals("/api/v1.2/getCountrylist", countries.getPath());
+        assertEquals("Bearer t", countries.getHeader("Authorization"));
+    }
+
+    @Test
+    void loginWithoutAccessTokenThrows() {
+        String body = "{\"error\":\"invalid_grant\",\"error_description\":\"The user credentials were incorrect.\","
+                + "\"message\":\"The user credentials were incorrect.\"}";
+        server.enqueue(json(200, body));
+        server.enqueue(json(200, "{\"token_type\":\"Bearer\"}"));
+        MeetHourClient client = builder().clientId("cid").clientSecret("sec").refreshToken("ref").build();
+
+        MeetHourApiException e = assertThrows(MeetHourApiException.class, () -> client.login("u@example.com", "bad"));
+
+        assertEquals(200, e.getStatus());
+        assertEquals("invalid_grant", e.getCode());
+        assertEquals("The user credentials were incorrect.", e.getMessage());
+        assertEquals(body, e.getBody());
+        assertNull(client.getAccessToken());
+
+        MeetHourApiException r = assertThrows(MeetHourApiException.class, () -> client.refreshToken());
+        assertEquals(200, r.getStatus());
+        assertTrue(r.getMessage().contains("access_token"));
+        assertEquals("ref", client.getRefreshToken());
+    }
+
+    @Test
+    void groupContactIdsAreSentAsAList() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            server.enqueue(json(200, "{\"success\":true}"));
+        }
+        MeetHourClient client = builder().accessToken("t").build();
+
+        client.contacts().addContactsToGroup(map("group_id", 9, "contact_id", List.of(1, 2, 3)));
+        client.contacts().addContactsToGroup(map("group_id", 9, "contact_id", 4));
+        client.contacts().removeContactsFromGroup(map("group_id", 9, "contact_id", 5));
+
+        assertEquals("[1,2,3]", body(take()).get("contact_id").toString());
+        assertEquals("[4]", body(take()).get("contact_id").toString());
+        RecordedRequest remove = take();
+        assertEquals("/api/v1.2/customer/removemultiplecontactsfromgroup", remove.getPath());
+        assertEquals("[5]", body(remove).get("contact_id").toString());
     }
 
     @Test

@@ -141,6 +141,11 @@ retries the call once. A second 401 is thrown.
 
 All three extend `MeetHourException` (unchecked).
 
+`login` and `refreshToken` throw `MeetHourApiException` whenever the response has no `access_token`. That includes
+wrong credentials, which `oauth/token` answers with HTTP 200 and `{"error": "invalid_grant", ...}`. The exception
+keeps the status as received. Its message comes from `error_description`, `message` or `error`, and `getCode()` is the
+OAuth `error` (for example `invalid_grant`) when the body has no `code`.
+
 ## Webhooks
 
 Meet Hour signs each webhook delivery with an `X-Signature` header: the hex HMAC-SHA256 of the raw request body,
@@ -164,7 +169,9 @@ switch (event.getEventType()) {
 }
 ```
 
-The comparison is constant time. `parseEvent` returns `event_type`, `event_id`, `timestamp` and `data`.
+The comparison is constant time. The server sends the signature as plain lowercase hex. `verifySignature` also
+accepts it in upper case, with surrounding whitespace, or with a `sha256=` prefix; any of these verify the same
+signature. `parseEvent` returns `event_type`, `event_id`, `timestamp` and `data`.
 
 ## Method reference
 
@@ -177,6 +184,12 @@ private and not part of this SDK.
 
 For weekly recurring meetings, `weeklyWeekDays` is an array of weekdays (`List.of(1, 3)`). A single value is sent as a
 one-item array, and `ScheduleMeetingType.setWeeklyWeekDays` takes either an `Integer` or a `List<Integer>`.
+
+**Contact ids for groups.** `addContactsToGroup` and `removeContactsFromGroup` take `contact_id` as a list of contact
+ids (`List.of(12, 15)`). A single id is sent as a one-item list.
+
+**Time zones and countries** (`getTimezones`, `getCountries`) need a signed-in user: log in first, or pass an access
+token.
 
 **Presentation mode, share audio, share video.** `scheduleMeeting`, `editMeeting` and `editPersonalMeeting` take
 optional `presentation_mode`, `share_audio` and `share_video` (`1` on, `0` off). They are sent only when you set
@@ -252,8 +265,8 @@ client.meetings().scheduleMeeting(Map.of(
 
 | Method | HTTP | Path | Required fields | Auth |
 |---|---|---|---|---|
-| `getCountries` | POST | `/api/v1.2/getCountrylist` | — | no |
-| `getTimezones` | POST | `/api/v1.2/getTimezone` | — | no |
+| `getCountries` | POST | `/api/v1.2/getCountrylist` | — | yes |
+| `getTimezones` | POST | `/api/v1.2/getTimezone` | — | yes |
 
 #### `contacts()`
 

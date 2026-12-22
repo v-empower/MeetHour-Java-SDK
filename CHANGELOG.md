@@ -43,6 +43,13 @@ All notable changes to this SDK are documented here. The project follows [Semant
 - `EditMeeting` had no way to set anything but `meeting_id`; it now has fluent setters and getters for every field.
 - `ScheduleMeetingType` sends `end_date_time` instead of `endDateTime`.
 
+- `getTimezones` and `getCountries` send the bearer token; the API answers 401 without a signed-in user.
+- `login` and `refreshToken` throw `MeetHourApiException` when the response has no `access_token`. Wrong credentials
+  come back as HTTP 200 with `{"error": "invalid_grant", ...}`, which used to be returned as if the login had worked.
+  The exception keeps the status as received, takes its message from `error_description` / `message` / `error`, and
+  uses the OAuth `error` as its code when there is no `code`.
+- `addContactsToGroup` and `removeContactsFromGroup` send `contact_id` as a list; a single id is wrapped.
+
 ### Deprecated
 - `ApiServices` and its methods; each names its `MeetHourClient` replacement. They keep working as before.
 

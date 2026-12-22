@@ -30,12 +30,18 @@ public class MeetHourApiException extends MeetHourException {
         JsonObject errors = null;
         if (json != null) {
             code = asString(json.get("code"));
-            message = asString(json.get("message"));
+            if (code == null) {
+                code = asString(json.get("error")); // OAuth errors, e.g. "invalid_grant"
+            }
+            message = asString(json.get("error_description"));
             if (message == null) {
-                message = asString(json.get("error_description"));
+                message = asString(json.get("message"));
             }
             if (message == null) {
                 message = asString(json.get("error"));
+            }
+            if (message == null && status < 400) {
+                message = "Meet Hour API request failed: no access_token in the response";
             }
             JsonElement e = json.get("errors");
             if (e != null && e.isJsonObject()) {

@@ -24,7 +24,7 @@ All notable changes to this SDK are documented here. The project follows [Semant
 - Webinar registration (`viewRegistration`, `updateRegistration`, `uploadRegistrationMedia`), registrants
   (`viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail`, `importRegistrants`, `exportRegistrants`),
   payments (`listWebinarPayments`) and participants (`listParticipants`, `addParticipant`, `updateParticipant`,
-  `removeParticipant`; these need Meet Hour portal PR #1581). `scheduleWebinar` takes `registration` and `notify`.
+  `removeParticipant`). `scheduleWebinar` takes `registration` and `notify`.
 - File uploads: `MeetHourFile`, or a `Path`, `File`, `byte[]` or `InputStream`, in a file field sends the request
   as `multipart/form-data` (nested fields in bracket notation, booleans as 1/0, null as an empty value).
 - Text responses: `exportRegistrants` returns the CSV body as a `String` (`client.callText(...)` for any text

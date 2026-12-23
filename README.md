@@ -220,7 +220,7 @@ token.
   `exportRegistrants` returns the CSV as a `String`.
 - Payments: `listWebinarPayments`.
 - Participants: `listParticipants`, `addParticipant` (`name` and `role` required), `updateParticipant` and
-  `removeParticipant`. These four work once Meet Hour portal PR #1581 is deployed.
+  `removeParticipant`.
 - `scheduleWebinar` also takes `registration` and `notify` (default `false`).
 
 File fields (`banner`, `file`) take a `MeetHourFile`, `Path`, `File`, `byte[]` or `InputStream`. With a file the
@@ -434,12 +434,10 @@ client.meetings().scheduleMeeting(Map.of(
 | `importRegistrants` | POST | `/api/v1.2/webinar/registrants/import` | — | yes |
 | `exportRegistrants` → `String` (CSV) | POST | `/api/v1.2/webinar/registrants/export` | — | yes |
 | `listWebinarPayments` | POST | `/api/v1.2/webinar/payments/list` | — | yes |
-| `listParticipants` ¹ | POST | `/api/v1.2/webinar/participants/list` | — | yes |
-| `addParticipant` ¹ | POST | `/api/v1.2/webinar/participants/add` | `name`, `role` | yes |
-| `updateParticipant` ¹ | POST | `/api/v1.2/webinar/participants/update` | — | yes |
-| `removeParticipant` ¹ | POST | `/api/v1.2/webinar/participants/remove` | — | yes |
-
-¹ Available once Meet Hour portal PR #1581 is deployed; until then the API answers 404.
+| `listParticipants` | POST | `/api/v1.2/webinar/participants/list` | — | yes |
+| `addParticipant` | POST | `/api/v1.2/webinar/participants/add` | `name`, `role` | yes |
+| `updateParticipant` | POST | `/api/v1.2/webinar/participants/update` | — | yes |
+| `removeParticipant` | POST | `/api/v1.2/webinar/participants/remove` | — | yes |
 
 ## Upgrading from 1.0.x
 

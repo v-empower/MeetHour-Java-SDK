@@ -25,10 +25,16 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 
     API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
 
+## Pre-requisites
+
+1. Go to meethour.io and sign up for the Developer plan or a higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
+2. Then go to the Developer menu and keep your client ID, client secret and API key ready for this SDK.
+3. Java 8 or later, or Android 7.0 (API 24) or later.
+
 ## Meet Hour Java Example
 
 ```
-    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Java/Core-Java
+    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/Core-Java
 ```
 
 ## Maven Repo
@@ -58,6 +64,20 @@ optional `java.net.http` transport is compiled for Java 11. On Android, see [And
     <url>https://repo.meethour.io/maven/releases/</url>
   </repository>
 </repositories>
+```
+
+Do not add `<scope>test</scope>`: the SDK is needed at run time. Maven pulls in Gson and org.json from the SDK's POM.
+
+Gradle:
+
+```groovy
+repositories {
+    mavenCentral()
+    maven { url "https://repo.meethour.io/maven/releases/" }
+}
+dependencies {
+    implementation "go.meethour.io.javasdk:meethour_sdk:1.1.0"
+}
 ```
 
 ## Android
@@ -276,7 +296,7 @@ token.
   `exportRegistrants` returns the CSV as a `String`.
 - Payments: `listWebinarPayments`.
 - Participants: `listParticipants`, `addParticipant` (`name` and `role` required), `updateParticipant` and
-  `removeParticipant`. These four work once Meet Hour portal PR #1581 is deployed.
+  `removeParticipant`.
 - `scheduleWebinar` also takes `registration` and `notify` (default `false`).
 
 File fields (`banner`, `file`) take a `MeetHourFile`, `Path`, `File`, `byte[]` or `InputStream`. With a file the
@@ -490,18 +510,19 @@ client.meetings().scheduleMeeting(Map.of(
 | `importRegistrants` | POST | `/api/v1.2/webinar/registrants/import` | — | yes |
 | `exportRegistrants` → `String` (CSV) | POST | `/api/v1.2/webinar/registrants/export` | — | yes |
 | `listWebinarPayments` | POST | `/api/v1.2/webinar/payments/list` | — | yes |
-| `listParticipants` ¹ | POST | `/api/v1.2/webinar/participants/list` | — | yes |
-| `addParticipant` ¹ | POST | `/api/v1.2/webinar/participants/add` | `name`, `role` | yes |
-| `updateParticipant` ¹ | POST | `/api/v1.2/webinar/participants/update` | — | yes |
-| `removeParticipant` ¹ | POST | `/api/v1.2/webinar/participants/remove` | — | yes |
-
-¹ Available once Meet Hour portal PR #1581 is deployed; until then the API answers 404.
+| `listParticipants` | POST | `/api/v1.2/webinar/participants/list` | — | yes |
+| `addParticipant` | POST | `/api/v1.2/webinar/participants/add` | `name`, `role` | yes |
+| `updateParticipant` | POST | `/api/v1.2/webinar/participants/update` | — | yes |
+| `removeParticipant` | POST | `/api/v1.2/webinar/participants/remove` | — | yes |
 
 ## Upgrading from 1.0.x
 
 `ApiServices` and the request types in `go.meethour.io.javasdk.types` still work, and are now deprecated. They keep
-their old behaviour (a static base URL, `String` responses and `null` on network errors). The request types can be
-passed straight to the new methods.
+their old behaviour (a static base URL and `String` responses, also for HTTP errors). On a network error, a timeout
+(30 s to connect, 60 s for the response) or an interrupt they now throw `MeetHourNetworkException` instead of
+returning `null`. The request types can be passed straight to the new methods. `EditMeeting`,
+`CompletedMeetings` and `ScheduleMeetingType` have a chainable setter for each optional field, and
+`new ArchiveMeetings(meetingId)` archives by the meeting's `meeting_id`.
 
 | 1.0.x (`ApiServices`) | 1.1.0 (`MeetHourClient`) |
 |---|---|

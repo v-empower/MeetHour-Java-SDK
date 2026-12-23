@@ -1,10 +1,12 @@
 package go.meethour.io.javasdk.services;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import go.meethour.io.javasdk.exceptions.MeetHourNetworkException;
 import go.meethour.io.javasdk.http.HttpTransport;
 import go.meethour.io.javasdk.http.HttpTransports;
 
@@ -43,13 +45,21 @@ public class ApiServices {
         return API_VERSION;
     }
 
-    private static final long TIMEOUT_MILLIS = 30_000L;
+    /** How long to wait for the connection, and for the whole request. */
+    private static final long CONNECT_TIMEOUT_MILLIS = 30_000L;
+    private static final long REQUEST_TIMEOUT_MILLIS = 60_000L;
+
+    /** One shared transport: java.net.http where it exists, HttpURLConnection otherwise (Android). */
+    private static final HttpTransport TRANSPORT = HttpTransports.defaultTransport(CONNECT_TIMEOUT_MILLIS);
 
     public ApiServices() {
     }
 
     public static String apiEndpointUrl(String endpoint) {
-        String base_url = BASE_URL;
+        return apiEndpointUrl(endpoint, BASE_URL);
+    }
+
+    static String apiEndpointUrl(String endpoint, String base_url) {
         switch (endpoint) {
             case "login":
                 return base_url + "/oauth/token";
@@ -105,31 +115,46 @@ public class ApiServices {
         }
     }
 
+    /**
+     * Sends the request and returns the response body: the API's JSON, also for HTTP errors (4xx / 5xx),
+     * which carry success = false and a message.
+     *
+     * @throws MeetHourNetworkException if the API could not be reached, the request timed out, or the thread
+     *                                  was interrupted (earlier versions returned null without saying why).
+     */
     public static String postFetch(String token, String endpoint, String body, String pathParam) {
-        // System.out.println("URL: " + endpoint + "\n Payload: " + body);
-        String constructedUrl = substitutePathParameter(apiEndpointUrl(endpoint), pathParam);
-        HttpTransport transport = HttpTransports.defaultTransport(TIMEOUT_MILLIS);
+        return postFetch(token, endpoint, body, pathParam, BASE_URL);
+    }
+
+    static String postFetch(String token, String endpoint, String body, String pathParam, String baseUrl) {
+        String constructedUrl = substitutePathParameter(apiEndpointUrl(endpoint, baseUrl), pathParam);
 
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("Content-Type", "application/json");
         if (token != null && !token.trim().isEmpty()) {
-            headers.put("Authorization", "Bearer " + token);
+            headers.put("Authorization", "Bearer " + token.trim());
         }
 
         try {
-            HttpTransport.Response response = transport.execute(new HttpTransport.Request("POST", constructedUrl,
-                    headers, body.getBytes(StandardCharsets.UTF_8), TIMEOUT_MILLIS));
+            HttpTransport.Response response = TRANSPORT.execute(new HttpTransport.Request("POST", constructedUrl,
+                    headers, body.getBytes(StandardCharsets.UTF_8), REQUEST_TIMEOUT_MILLIS));
             return response.bodyAsString();
+        } catch (InterruptedIOException e) {
+            // Also thrown for timeouts; the transport keeps the interrupt flag set when the thread was interrupted.
+            if (Thread.currentThread().isInterrupted()) {
+                throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " was interrupted", e);
+            }
+            throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " failed: " + e, e);
         } catch (IOException e) {
+            throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " failed: " + e, e);
         }
-        return null;
     }
 
     /** @deprecated Use {@code MeetHourClient.auth().login(...)}. */
     @Deprecated
     public String login(LoginType loginDetails) {
         String body = loginDetails.prepare();
-        return postFetch(" ", "login", body, null);
+        return postFetch("", "login", body, null);
     }
 
     /** @deprecated Use {@code MeetHourClient.contacts().addContact(...)}. */
@@ -229,7 +254,7 @@ public class ApiServices {
     public String refreshtoken(RefreshToken refresh) {
 
         String body = refresh.prepare();
-        return postFetch(" ", "refresh_token", body, null);
+        return postFetch("", "refresh_token", body, null);
     }
 
     /** @deprecated Use {@code MeetHourClient.utility().getTimezones(...)}. */

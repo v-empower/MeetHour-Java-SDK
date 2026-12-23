@@ -16,16 +16,14 @@ public final class Endpoint {
     private final boolean auth;
     private final List<String> multipart;
     private final String response;
-    private final String pending;
 
     Endpoint(String module, String name, String http, String path, boolean versioned,
             String[] required, String[] optional, boolean auth) {
-        this(module, name, http, path, versioned, required, optional, auth, new String[0], "json", null);
+        this(module, name, http, path, versioned, required, optional, auth, new String[0], "json");
     }
 
     Endpoint(String module, String name, String http, String path, boolean versioned,
-            String[] required, String[] optional, boolean auth, String[] multipart, String response,
-            String pending) {
+            String[] required, String[] optional, boolean auth, String[] multipart, String response) {
         this.module = module;
         this.name = name;
         this.http = http;
@@ -36,7 +34,6 @@ public final class Endpoint {
         this.auth = auth;
         this.multipart = Collections.unmodifiableList(Arrays.asList(multipart));
         this.response = response == null ? "json" : response;
-        this.pending = pending;
     }
 
     public String getModule() {
@@ -83,11 +80,6 @@ public final class Endpoint {
 
     public boolean isTextResponse() {
         return "text".equals(response);
-    }
-
-    /** Non-null when the endpoint needs a portal release that is not deployed yet (e.g. "portal PR #1581"). */
-    public String getPending() {
-        return pending;
     }
 
     /** True when the endpoint takes the field, as required or optional. */

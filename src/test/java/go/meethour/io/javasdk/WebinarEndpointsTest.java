@@ -1,7 +1,6 @@
 package go.meethour.io.javasdk;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -252,15 +251,6 @@ class WebinarEndpointsTest {
     void textEndpointsAreNotDecodedAsJson() {
         assertThrows(IllegalArgumentException.class, () -> client.call("exportRegistrants", map("room", "r1")));
         assertEquals(0, server.getRequestCount());
-    }
-
-    @Test
-    void pendingEndpointsAreMarked() {
-        for (String name : new String[] {"listParticipants", "addParticipant", "updateParticipant",
-                "removeParticipant"}) {
-            assertEquals("portal PR #1581", Endpoints.get(name).getPending(), name);
-        }
-        assertNull(Endpoints.get("viewRegistration").getPending());
     }
 
     private static void assertField(String body, String name, String value) {

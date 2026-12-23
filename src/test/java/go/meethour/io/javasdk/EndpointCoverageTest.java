@@ -88,7 +88,6 @@ class EndpointCoverageTest {
                     name + " multipart");
             assertEquals(e.has("response") ? e.get("response").getAsString() : "json", ep.getResponse(),
                     name + " response");
-            assertEquals(e.has("pending") ? e.get("pending").getAsString() : null, ep.getPending(), name + " pending");
         }
     }
 

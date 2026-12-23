@@ -2875,7 +2875,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/list}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject listParticipants(Map<String, ?> params) {
         return call("listParticipants", params);
@@ -2884,7 +2883,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/list}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject listParticipants(Object request) {
         return call("listParticipants", request);
@@ -2893,7 +2891,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/list}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject listParticipants() {
         return call("listParticipants", null);
@@ -2902,7 +2899,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/add}.
      * <p>Required: {@code name}, {@code role}.<br>Optional: {@code room}, {@code meeting_id}, {@code email}, {@code initial_destination}, {@code id}, {@code notify}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject addParticipant(Map<String, ?> params) {
         return call("addParticipant", params);
@@ -2911,7 +2907,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/add}.
      * <p>Required: {@code name}, {@code role}.<br>Optional: {@code room}, {@code meeting_id}, {@code email}, {@code initial_destination}, {@code id}, {@code notify}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject addParticipant(Object request) {
         return call("addParticipant", request);
@@ -2920,7 +2915,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/update}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code role}, {@code initial_destination}, {@code name}, {@code notify}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject updateParticipant(Map<String, ?> params) {
         return call("updateParticipant", params);
@@ -2929,7 +2923,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/update}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code role}, {@code initial_destination}, {@code name}, {@code notify}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject updateParticipant(Object request) {
         return call("updateParticipant", request);
@@ -2938,7 +2931,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/update}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code role}, {@code initial_destination}, {@code name}, {@code notify}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject updateParticipant() {
         return call("updateParticipant", null);
@@ -2947,7 +2939,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/remove}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code notify}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject removeParticipant(Map<String, ?> params) {
         return call("removeParticipant", params);
@@ -2956,7 +2947,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/remove}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code notify}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject removeParticipant(Object request) {
         return call("removeParticipant", request);
@@ -2965,7 +2955,6 @@ public final class MeetHourClient {
     /**
      * POST {@code /api/{apiVersion}/webinar/participants/remove}.
      * <p>Required: none.<br>Optional: {@code room}, {@code meeting_id}, {@code participant_id}, {@code email}, {@code notify}.
-     * <p>Available once portal PR #1581 is deployed; older servers answer 404.
      */
     public JsonObject removeParticipant() {
         return call("removeParticipant", null);

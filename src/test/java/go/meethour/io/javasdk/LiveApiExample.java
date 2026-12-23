@@ -20,7 +20,7 @@ import go.meethour.io.javasdk.types.UpcomingMeetings;
 import go.meethour.io.javasdk.types.UserDetails;
 import go.meethour.io.javasdk.types.ViewMeeting;
 
-public class Test {
+public class LiveApiExample {
         public static void main(String[] args)
                         throws Exception {
                 LoginType loginDetails = new LoginType("Client_Id","Client_Secret", "Grant_type","Email", "Password");
@@ -90,7 +90,7 @@ public class Test {
                 System.out.println("Missed Meeting Response:" + missedObject);
                 System.out.println("==================================================================");
 
-                ArchiveMeetings archive = new ArchiveMeetings(0);
+                ArchiveMeetings archive = new ArchiveMeetings("meeting_id"); // Change to the meeting_id of the meeting to archive.
                 String archiveObject = apiServices.archivemeetings(archive, access_token);
                 System.out.println("ArchiveMeeting Response: " + archiveObject);
                 System.out.println("==================================================================");

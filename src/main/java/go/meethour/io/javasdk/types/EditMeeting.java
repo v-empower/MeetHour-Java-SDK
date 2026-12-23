@@ -11,7 +11,7 @@ import com.google.gson.Gson;
  * ({@code duration_hr}, {@code is_show_portal}, {@code end_date_time}, ...); fields left null are not sent.
  */
 public class EditMeeting {
-    private  String meeting_id;
+    private String meeting_id;
     private String meeting_name;
     private String agenda;
     private String passcode;
@@ -24,6 +24,11 @@ public class EditMeeting {
     private Integer isRecurring;
     private String recurringType;
     private Integer repeatInterval;
+    private Integer weeklyWeekDays;
+    private String monthlyBy;
+    private String monthlyByDay;
+    private String monthlyByWeekdayIndex;
+    private String monthlyByWeekday;
     private List<Object> attend;
     private Integer enablePreRegistration;
     private String endBy;
@@ -41,6 +46,8 @@ public class EditMeeting {
     private Integer presentationMode;
     private Integer shareAudio;
     private Integer shareVideo;
+    private String defaultRecordingStorage;
+    private Integer sendCalendarInvite;
 
     public EditMeeting(String meeting_id) {
         this.meeting_id = meeting_id;
@@ -296,6 +303,74 @@ public class EditMeeting {
         return shareVideo;
     }
 
+    /**
+     * Weekday for a weekly recurring meeting. The API takes an array, so it is sent as a one-item array.
+     */
+    public EditMeeting setWeeklyWeekDays(Integer weeklyWeekDays) {
+        this.weeklyWeekDays = weeklyWeekDays;
+        return this;
+    }
+
+    public Integer getWeeklyWeekDays() {
+        return weeklyWeekDays;
+    }
+
+    public EditMeeting setMonthlyBy(String monthlyBy) {
+        this.monthlyBy = monthlyBy;
+        return this;
+    }
+
+    public String getMonthlyBy() {
+        return monthlyBy;
+    }
+
+    public EditMeeting setMonthlyByDay(String monthlyByDay) {
+        this.monthlyByDay = monthlyByDay;
+        return this;
+    }
+
+    public String getMonthlyByDay() {
+        return monthlyByDay;
+    }
+
+    /** Sent as {@code montlyByWeekdayIndex}, the edit meeting API's spelling. */
+    public EditMeeting setMonthlyByWeekdayIndex(String monthlyByWeekdayIndex) {
+        this.monthlyByWeekdayIndex = monthlyByWeekdayIndex;
+        return this;
+    }
+
+    public String getMonthlyByWeekdayIndex() {
+        return monthlyByWeekdayIndex;
+    }
+
+    /** Sent as {@code montlyByWeekday}, the edit meeting API's spelling. */
+    public EditMeeting setMonthlyByWeekday(String monthlyByWeekday) {
+        this.monthlyByWeekday = monthlyByWeekday;
+        return this;
+    }
+
+    public String getMonthlyByWeekday() {
+        return monthlyByWeekday;
+    }
+
+    public EditMeeting setDefaultRecordingStorage(String defaultRecordingStorage) {
+        this.defaultRecordingStorage = defaultRecordingStorage;
+        return this;
+    }
+
+    public String getDefaultRecordingStorage() {
+        return defaultRecordingStorage;
+    }
+
+    public EditMeeting setSendCalendarInvite(Integer sendCalendarInvite) {
+        this.sendCalendarInvite = sendCalendarInvite;
+        return this;
+    }
+
+    public Integer getSendCalendarInvite() {
+        return sendCalendarInvite;
+    }
+
     public String prepare() {
         Map<String, Object> editMeeting = new HashMap<>();
         editMeeting.put("meeting_id", meeting_id);
@@ -346,6 +421,20 @@ public class EditMeeting {
             editMeeting.put("share_audio", shareAudio);
         if (shareVideo != null)
             editMeeting.put("share_video", shareVideo);
+        if (weeklyWeekDays != null)
+            editMeeting.put("weeklyWeekDays", java.util.Collections.singletonList(weeklyWeekDays));
+        if (monthlyBy != null)
+            editMeeting.put("monthlyBy", monthlyBy);
+        if (monthlyByDay != null)
+            editMeeting.put("monthlyByDay", monthlyByDay);
+        if (monthlyByWeekday != null)
+            editMeeting.put("montlyByWeekday", monthlyByWeekday);
+        if (monthlyByWeekdayIndex != null)
+            editMeeting.put("montlyByWeekdayIndex", monthlyByWeekdayIndex);
+        if (defaultRecordingStorage != null)
+            editMeeting.put("default_recording_storage", defaultRecordingStorage);
+        if (sendCalendarInvite != null)
+            editMeeting.put("send_calendar_invite", sendCalendarInvite);
         Gson gson = new Gson();
         return gson.toJson(editMeeting);
     }

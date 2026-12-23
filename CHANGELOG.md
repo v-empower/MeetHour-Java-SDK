@@ -5,8 +5,18 @@ All notable changes to this SDK are documented here. The project follows [Semant
 ## [1.1.0] - 2026-12-22
 
 ### Added
-- `MeetHourClient` with a builder: `baseUrl`, `apiVersion`, `timeout`, `accessToken`, `refreshToken`,
-  `clientId` / `clientSecret` and an injectable `HttpClient`. All state is per instance.
+- `MeetHourClient` with a builder: `baseUrl`, `apiVersion`, `timeout` / `timeoutMillis`, `accessToken`,
+  `refreshToken`, `clientId` / `clientSecret` and an injectable `HttpTransport`. All state is per instance.
+- Android support (minSdk 24, Java or Kotlin apps, no desugaring needed). HTTP goes through a small `HttpTransport`
+  interface with two implementations: `JdkHttpTransport` (`java.net.http`, Java 11+) and `UrlConnectionTransport`
+  (`HttpURLConnection`, Java 8+ and Android). The client picks `java.net.http` when the class exists and
+  `HttpURLConnection` otherwise; `builder().transport(...)` takes either, or your own. Multipart uploads and text
+  (CSV) responses work on both. The legacy `ApiServices` uses the same transports.
+- `@JvmOnly` marks the few members that need API 26 on Android (`timeout(Duration)`, `getTimeout()`,
+  `MeetHourFile.of(Path)`); each has an API 24 alternative (`timeoutMillis`, `getTimeoutMillis`, `MeetHourFile.of(File)`).
+- R8 / ProGuard rules shipped in the jar (`META-INF/proguard/meethour-java-sdk.pro`).
+- The build checks library code against the Android API 24 signature (animal-sniffer), and the test suite runs on
+  both transports.
 - Every public v1.2 endpoint (114) as a method, grouped by module (`client.meetings().scheduleMeeting(...)`) and also
   flat on the client (`client.scheduleMeeting(...)`). Parameters as `Map`, `JsonObject`, JSON string, the 1.0.x request
   types or any POJO; responses as Gson `JsonObject`.
@@ -39,7 +49,9 @@ All notable changes to this SDK are documented here. The project follows [Semant
 - Maven publishing metadata (SCM, issue tracker, developers, distribution repository), source and javadoc jars.
 
 ### Changed
-- Requires Java 11 (the 1.0.x code already used `java.net.http`); compiled with `--release 11`.
+- Runs on Java 8+ and Android 7.0 (API 24)+; tested on JDK 11-27. Library code is compiled with `--release 8`; only
+  `JdkHttpTransport` is compiled for Java 11 and loaded by name when `java.net.http` exists.
+- `MeetHourFile.of(File)` reads the file with `FileInputStream` and guesses the content type from its name.
 - Gson 2.15.0, org.json 20261213; tests on JUnit 5.14.5 (the last line that runs on Java 11) and MockWebServer 5.5.1.
 - `.gitignore` now ignores `.DS_Store`, `.env` and IDE files (no `.DS_Store` files were tracked).
 
@@ -62,7 +74,7 @@ All notable changes to this SDK are documented here. The project follows [Semant
   deprecated and still sends the internal `id`, which the API also accepts.
 - `ApiServices` no longer swallows network errors: a connection failure, a timeout (30 s to connect, 60 s for the
   response) or an interrupt throws `MeetHourNetworkException` instead of returning `null`, and an interrupt keeps the
-  thread's interrupt flag. HTTP error responses are still returned as the API's JSON. One `HttpClient` is shared, and
+  thread's interrupt flag. HTTP error responses are still returned as the API's JSON. One transport is shared, and
   `login` / `refreshtoken` no longer send an empty `Authorization: Bearer` header.
 - The published POM lists Gson and org.json, so Maven and Gradle pull them in. The 1.0.0 jar was published without
   a POM, which failed at run time with `NoClassDefFoundError: com/google/gson/Gson`.

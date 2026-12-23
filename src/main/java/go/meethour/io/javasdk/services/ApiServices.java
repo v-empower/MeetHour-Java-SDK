@@ -1,15 +1,14 @@
 package go.meethour.io.javasdk.services;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
-import java.time.Duration;
+import java.io.InterruptedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import go.meethour.io.javasdk.exceptions.MeetHourNetworkException;
+import go.meethour.io.javasdk.http.HttpTransport;
+import go.meethour.io.javasdk.http.HttpTransports;
 
 import go.meethour.io.javasdk.types.AddContactType;
 import go.meethour.io.javasdk.types.ArchiveMeetings;
@@ -46,13 +45,12 @@ public class ApiServices {
         return API_VERSION;
     }
 
-    /** How long to wait for the connection and for the response. */
-    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(30);
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
+    /** How long to wait for the connection, and for the whole request. */
+    private static final long CONNECT_TIMEOUT_MILLIS = 30_000L;
+    private static final long REQUEST_TIMEOUT_MILLIS = 60_000L;
 
-    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
-            .connectTimeout(CONNECT_TIMEOUT)
-            .build();
+    /** One shared transport: java.net.http where it exists, HttpURLConnection otherwise (Android). */
+    private static final HttpTransport TRANSPORT = HttpTransports.defaultTransport(CONNECT_TIMEOUT_MILLIS);
 
     public ApiServices() {
     }
@@ -131,24 +129,22 @@ public class ApiServices {
     static String postFetch(String token, String endpoint, String body, String pathParam, String baseUrl) {
         String constructedUrl = substitutePathParameter(apiEndpointUrl(endpoint, baseUrl), pathParam);
 
-        HttpRequest.Builder builder = HttpRequest.newBuilder()
-                .uri(URI.create(constructedUrl))
-                .timeout(REQUEST_TIMEOUT)
-                .header("Content-Type", "application/json")
-                .POST(BodyPublishers.ofString(body));
-
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Content-Type", "application/json");
         if (token != null && !token.trim().isEmpty()) {
-            builder.header("Authorization", "Bearer " + token.trim());
+            headers.put("Authorization", "Bearer " + token.trim());
         }
 
-        HttpRequest request = builder.build();
-
         try {
-            HttpResponse<String> response = HTTP_CLIENT.send(request, BodyHandlers.ofString());
-            return response.body();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " was interrupted", e);
+            HttpTransport.Response response = TRANSPORT.execute(new HttpTransport.Request("POST", constructedUrl,
+                    headers, body.getBytes(StandardCharsets.UTF_8), REQUEST_TIMEOUT_MILLIS));
+            return response.bodyAsString();
+        } catch (InterruptedIOException e) {
+            // Also thrown for timeouts; the transport keeps the interrupt flag set when the thread was interrupted.
+            if (Thread.currentThread().isInterrupted()) {
+                throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " was interrupted", e);
+            }
+            throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " failed: " + e, e);
         } catch (IOException e) {
             throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " failed: " + e, e);
         }

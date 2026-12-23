@@ -1,16 +1,16 @@
 package go.meethour.io.javasdk;
 
 import java.io.IOException;
+import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +28,8 @@ import go.meethour.io.javasdk.exceptions.MeetHourApiException;
 import go.meethour.io.javasdk.exceptions.MeetHourException;
 import go.meethour.io.javasdk.exceptions.MeetHourNetworkException;
 import go.meethour.io.javasdk.exceptions.MeetHourValidationException;
+import go.meethour.io.javasdk.http.HttpTransport;
+import go.meethour.io.javasdk.http.HttpTransports;
 import go.meethour.io.javasdk.services.AccountService;
 import go.meethour.io.javasdk.services.AnalyticsService;
 import go.meethour.io.javasdk.services.AuthService;
@@ -68,20 +70,21 @@ public final class MeetHourClient {
     public static final String VERSION = "1.1.0";
     public static final String DEFAULT_BASE_URL = "https://api.meethour.io";
     public static final String DEFAULT_API_VERSION = "v1.2";
-    public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
+    /** Default connect and request timeout: 30 seconds. */
+    public static final long DEFAULT_TIMEOUT_MILLIS = 30_000L;
 
     private static final Gson GSON = new Gson();
     /** For Map parameters: a null put in a Map is sent as null (e.g. {@code "price": null} to make a webinar free). */
     private static final Gson GSON_NULLS = new com.google.gson.GsonBuilder().serializeNulls().create();
 
     /** Endpoints whose {@code contact_id} is a list of contact ids. */
-    private static final java.util.Set<String> CONTACT_ID_LISTS = java.util.Set.of(
-            "addContactsToGroup", "removeContactsFromGroup");
+    private static final java.util.Set<String> CONTACT_ID_LISTS = Collections.unmodifiableSet(
+            new HashSet<String>(Arrays.asList("addContactsToGroup", "removeContactsFromGroup")));
 
     private final String baseUrl;
     private final String apiVersion;
-    private final Duration timeout;
-    private final HttpClient httpClient;
+    private final long timeoutMillis;
+    private final HttpTransport transport;
     private final String clientId;
     private final String clientSecret;
     private final String userAgent;
@@ -104,15 +107,14 @@ public final class MeetHourClient {
     private final WebinarsService webinars;
 
     private MeetHourClient(Builder b) {
-        String url = b.baseUrl == null || b.baseUrl.isBlank() ? DEFAULT_BASE_URL : b.baseUrl.trim();
+        String url = isBlank(b.baseUrl) ? DEFAULT_BASE_URL : b.baseUrl.trim();
         while (url.endsWith("/")) {
             url = url.substring(0, url.length() - 1);
         }
         this.baseUrl = url;
-        this.apiVersion = b.apiVersion == null || b.apiVersion.isBlank() ? DEFAULT_API_VERSION : b.apiVersion.trim();
-        this.timeout = b.timeout == null ? DEFAULT_TIMEOUT : b.timeout;
-        this.httpClient = b.httpClient != null ? b.httpClient
-                : HttpClient.newBuilder().connectTimeout(this.timeout).build();
+        this.apiVersion = isBlank(b.apiVersion) ? DEFAULT_API_VERSION : b.apiVersion.trim();
+        this.timeoutMillis = b.timeoutMillis > 0 ? b.timeoutMillis : DEFAULT_TIMEOUT_MILLIS;
+        this.transport = b.transport != null ? b.transport : HttpTransports.defaultTransport(this.timeoutMillis);
         this.clientId = emptyToNull(b.clientId);
         this.clientSecret = emptyToNull(b.clientSecret);
         this.accessToken = emptyToNull(b.accessToken);
@@ -197,8 +199,20 @@ public final class MeetHourClient {
         return apiVersion;
     }
 
+    /** Connect and request timeout. Needs Android API 26; use {@link #getTimeoutMillis()} on older Android. */
+    @JvmOnly
     public Duration getTimeout() {
-        return timeout;
+        return Duration.ofMillis(timeoutMillis);
+    }
+
+    /** Connect and request timeout in milliseconds. */
+    public long getTimeoutMillis() {
+        return timeoutMillis;
+    }
+
+    /** The HTTP transport this client sends requests with. */
+    public HttpTransport getTransport() {
+        return transport;
     }
 
     public String getClientId() {
@@ -283,9 +297,9 @@ public final class MeetHourClient {
     public String callText(String name, Object params) {
         Endpoint endpoint = endpoint(name);
         Payload payload = prepare(endpoint, params);
-        HttpResponse<String> response = sendWithRefresh(endpoint, payload, true);
+        HttpTransport.Response response = sendWithRefresh(endpoint, payload, true);
         int status = response.statusCode();
-        String raw = response.body() == null ? "" : response.body();
+        String raw = response.bodyAsString();
         String trimmed = raw.trim();
         JsonObject json = trimmed.startsWith("{") ? parse(trimmed) : null;
         if (status >= 400) {
@@ -396,9 +410,9 @@ public final class MeetHourClient {
     }
 
     /** Sends the request; on HTTP 401 with refresh credentials, refreshes the token once and sends it again. */
-    private HttpResponse<String> sendWithRefresh(Endpoint endpoint, Payload payload, boolean mayRefresh) {
+    private HttpTransport.Response sendWithRefresh(Endpoint endpoint, Payload payload, boolean mayRefresh) {
         String tokenUsed = accessToken;
-        HttpResponse<String> response = send(endpoint, payload, tokenUsed);
+        HttpTransport.Response response = send(endpoint, payload, tokenUsed);
         if (response.statusCode() == 401 && mayRefresh && endpoint.isAuth() && canRefresh()) {
             refreshAfter401(tokenUsed);
             return sendWithRefresh(endpoint, payload, false);
@@ -413,9 +427,9 @@ public final class MeetHourClient {
     }
 
     private JsonObject execute(Endpoint endpoint, Payload payload, boolean mayRefresh) {
-        HttpResponse<String> response = sendWithRefresh(endpoint, payload, mayRefresh);
+        HttpTransport.Response response = sendWithRefresh(endpoint, payload, mayRefresh);
         int status = response.statusCode();
-        String raw = response.body() == null ? "" : response.body();
+        String raw = response.bodyAsString();
 
         JsonObject json = parse(raw);
         if (status >= 400) {
@@ -453,7 +467,7 @@ public final class MeetHourClient {
             body.addProperty("client_id", clientId);
             body.addProperty("client_secret", clientSecret);
             body.addProperty("refresh_token", refreshToken);
-            storeTokens(execute(Endpoints.get("refreshToken"), new Payload(body, Map.of()), false));
+            storeTokens(execute(Endpoints.get("refreshToken"), new Payload(body, Collections.<String, MeetHourFile>emptyMap()), false));
         }
     }
 
@@ -468,37 +482,39 @@ public final class MeetHourClient {
         }
     }
 
-    private HttpResponse<String> send(Endpoint endpoint, Payload payload, String token) {
+    private HttpTransport.Response send(Endpoint endpoint, Payload payload, String token) {
         String url = urlFor(endpoint);
         JsonObject body = payload.body;
-        HttpRequest.Builder request = HttpRequest.newBuilder()
-                .timeout(timeout)
-                .header("Accept", endpoint.isTextResponse() ? "text/csv, text/plain, application/json" : "application/json")
-                .header("User-Agent", userAgent);
-        if ("GET".equalsIgnoreCase(endpoint.getHttp())) {
+        String method = endpoint.getHttp().toUpperCase(java.util.Locale.ROOT);
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Accept", endpoint.isTextResponse() ? "text/csv, text/plain, application/json" : "application/json");
+        headers.put("User-Agent", userAgent);
+        byte[] content = null;
+        if ("GET".equals(method)) {
             String query = toQuery(body);
-            request.uri(URI.create(query.isEmpty() ? url : url + "?" + query)).GET();
+            if (!query.isEmpty()) {
+                url = url + "?" + query;
+            }
         } else if (!payload.files.isEmpty()) {
             Multipart multipart = new Multipart(body, payload.files);
-            request.uri(URI.create(url))
-                    .header("Content-Type", multipart.contentType())
-                    .method(endpoint.getHttp().toUpperCase(), HttpRequest.BodyPublishers.ofByteArray(multipart.bytes()));
+            headers.put("Content-Type", multipart.contentType());
+            content = multipart.bytes();
         } else {
-            request.uri(URI.create(url))
-                    .header("Content-Type", "application/json")
-                    .method(endpoint.getHttp().toUpperCase(), HttpRequest.BodyPublishers.ofString(
-                            GSON_NULLS.toJson(body), StandardCharsets.UTF_8));
+            headers.put("Content-Type", "application/json");
+            content = GSON_NULLS.toJson(body).getBytes(StandardCharsets.UTF_8);
         }
         if (endpoint.isAuth() && token != null) {
-            request.header("Authorization", "Bearer " + token);
+            headers.put("Authorization", "Bearer " + token);
         }
         try {
-            return httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            return transport.execute(new HttpTransport.Request(method, url, headers, content, timeoutMillis));
+        } catch (java.io.InterruptedIOException e) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new MeetHourNetworkException("Request to " + url + " was interrupted", e);
+            }
+            throw new MeetHourNetworkException("Request to " + url + " failed: " + e.getMessage(), e);
         } catch (IOException e) {
             throw new MeetHourNetworkException("Request to " + url + " failed: " + e.getMessage(), e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new MeetHourNetworkException("Request to " + url + " was interrupted", e);
         }
     }
 
@@ -512,16 +528,27 @@ public final class MeetHourClient {
             if (sb.length() > 0) {
                 sb.append('&');
             }
-            sb.append(URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8)).append('=')
-                    .append(URLEncoder.encode(v.isJsonPrimitive() ? v.getAsString() : v.toString(),
-                            StandardCharsets.UTF_8));
+            sb.append(encode(entry.getKey())).append('=')
+                    .append(encode(v.isJsonPrimitive() ? v.getAsString() : v.toString()));
         }
         return sb.toString();
     }
 
+    private static String encode(String s) {
+        try {
+            return URLEncoder.encode(s, "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.trim().isEmpty();
+    }
+
     /** Parses a response body; non-object JSON is wrapped as {@code {"data": ...}}; invalid JSON gives null. */
     private static JsonObject parse(String raw) {
-        if (raw == null || raw.isBlank()) {
+        if (isBlank(raw)) {
             return new JsonObject();
         }
         try {
@@ -550,7 +577,7 @@ public final class MeetHourClient {
         }
         if (params instanceof CharSequence) {
             String s = params.toString();
-            if (s.isBlank()) {
+            if (isBlank(s)) {
                 return new JsonObject();
             }
             try {
@@ -620,12 +647,12 @@ public final class MeetHourClient {
     public static final class Builder {
         private String baseUrl;
         private String apiVersion;
-        private Duration timeout;
+        private long timeoutMillis;
         private String accessToken;
         private String refreshToken;
         private String clientId;
         private String clientSecret;
-        private HttpClient httpClient;
+        private HttpTransport transport;
 
         private Builder() {
         }
@@ -642,9 +669,19 @@ public final class MeetHourClient {
             return this;
         }
 
-        /** Connect and request timeout, default 30 seconds. */
+        /**
+         * Connect and request timeout, default 30 seconds. Needs Android API 26; use
+         * {@link #timeoutMillis(long)} on older Android.
+         */
+        @JvmOnly
         public Builder timeout(Duration timeout) {
-            this.timeout = timeout;
+            this.timeoutMillis = timeout == null ? 0 : timeout.toMillis();
+            return this;
+        }
+
+        /** Connect and request timeout in milliseconds, default 30000. */
+        public Builder timeoutMillis(long timeoutMillis) {
+            this.timeoutMillis = timeoutMillis;
             return this;
         }
 
@@ -672,9 +709,14 @@ public final class MeetHourClient {
             return this;
         }
 
-        /** Custom {@link HttpClient} (proxy, SSL, tests). Its own timeouts and settings are used. */
-        public Builder httpClient(HttpClient httpClient) {
-            this.httpClient = httpClient;
+        /**
+         * HTTP transport to send requests with. Default: {@code java.net.http} when it exists, otherwise
+         * {@code HttpURLConnection} (Android). Pass {@code new JdkHttpTransport(httpClient)} to use your
+         * own {@code java.net.http.HttpClient}, {@code new UrlConnectionTransport()} to force
+         * {@code HttpURLConnection}, or your own {@link HttpTransport}.
+         */
+        public Builder transport(HttpTransport transport) {
+            this.transport = transport;
             return this;
         }
 

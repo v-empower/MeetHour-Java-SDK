@@ -1744,7 +1744,7 @@ public final class MeetHourClient {
 
     /**
      * POST {@code /api/{apiVersion}/meeting/archivemeeting}.
-     * <p>Required: {@code id}.<br>Optional: {@code meeting_id}, {@code send_calendar_invite}.
+     * <p>Required: {@code id} or {@code meeting_id}.<br>Optional: {@code send_calendar_invite}.
      */
     public JsonObject archiveMeeting(Map<String, ?> params) {
         return call("archiveMeeting", params);
@@ -1752,10 +1752,18 @@ public final class MeetHourClient {
 
     /**
      * POST {@code /api/{apiVersion}/meeting/archivemeeting}.
-     * <p>Required: {@code id}.<br>Optional: {@code meeting_id}, {@code send_calendar_invite}.
+     * <p>Required: {@code id} or {@code meeting_id}.<br>Optional: {@code send_calendar_invite}.
      */
     public JsonObject archiveMeeting(Object request) {
         return call("archiveMeeting", request);
+    }
+
+    /**
+     * POST {@code /api/{apiVersion}/meeting/archivemeeting} with no fields. The portal answers with code 1086,
+     * because it needs {@code id} or {@code meeting_id}; pass one of them with the other overloads.
+     */
+    public JsonObject archiveMeeting() {
+        return call("archiveMeeting", null);
     }
 
     /**

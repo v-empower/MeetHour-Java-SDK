@@ -287,7 +287,7 @@ client.meetings().scheduleMeeting(Map.of(
 | `scheduleMeeting` | POST | `/api/v1.2/meeting/schedulemeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_meridiem`, `meeting_name`, `meeting_time`, `passcode`, `timezone` | yes |
 | `editMeeting` | POST | `/api/v1.2/meeting/editmeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `timezone` | yes |
 | `viewMeeting` | POST | `/api/v1.2/meeting/viewmeeting` | `meeting_id` | yes |
-| `archiveMeeting` | POST | `/api/v1.2/meeting/archivemeeting` | `id` | yes |
+| `archiveMeeting` | POST | `/api/v1.2/meeting/archivemeeting` | `id` or `meeting_id` | yes |
 | `archivedMeetings` | POST | `/api/v1.2/meeting/archivmeetinglist` | — | yes |
 | `editPersonalMeeting` | POST | `/api/v1.2/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` | yes |
 | `cancelMeeting` | POST | `/api/v1.2/meeting/cancelmeeting` | `meeting_id` | yes |

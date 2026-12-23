@@ -1,12 +1,12 @@
 package go.meethour.io.javasdk.services;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import go.meethour.io.javasdk.http.HttpTransport;
+import go.meethour.io.javasdk.http.HttpTransports;
 
 import go.meethour.io.javasdk.types.AddContactType;
 import go.meethour.io.javasdk.types.ArchiveMeetings;
@@ -43,8 +43,9 @@ public class ApiServices {
         return API_VERSION;
     }
 
+    private static final long TIMEOUT_MILLIS = 30_000L;
+
     public ApiServices() {
-        HttpClient.newHttpClient();
     }
 
     public static String apiEndpointUrl(String endpoint) {
@@ -107,25 +108,19 @@ public class ApiServices {
     public static String postFetch(String token, String endpoint, String body, String pathParam) {
         // System.out.println("URL: " + endpoint + "\n Payload: " + body);
         String constructedUrl = substitutePathParameter(apiEndpointUrl(endpoint), pathParam);
-        HttpClient client = HttpClient.newHttpClient();
+        HttpTransport transport = HttpTransports.defaultTransport(TIMEOUT_MILLIS);
 
-        HttpRequest.Builder builder = HttpRequest.newBuilder()
-                .uri(URI.create(constructedUrl))
-                .header("Content-Type", "application/json")
-                .POST(BodyPublishers.ofString(body));
-
-        if (token != null && !token.isEmpty()) {
-            builder.header("Authorization", "Bearer " + token);
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Content-Type", "application/json");
+        if (token != null && !token.trim().isEmpty()) {
+            headers.put("Authorization", "Bearer " + token);
         }
 
-        HttpRequest request = builder.build();
-
         try {
-            HttpResponse<String> response = client.send(request, BodyHandlers.ofString());
-            // System.out.println("Response Code: " + response.statusCode());
-            // System.out.println("Response: " + response.body());
-            return response.body();
-        } catch (IOException | InterruptedException e) {
+            HttpTransport.Response response = transport.execute(new HttpTransport.Request("POST", constructedUrl,
+                    headers, body.getBytes(StandardCharsets.UTF_8), TIMEOUT_MILLIS));
+            return response.bodyAsString();
+        } catch (IOException e) {
         }
         return null;
     }

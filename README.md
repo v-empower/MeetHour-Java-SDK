@@ -39,7 +39,9 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 
 ## Install
 
-Requires Java 11 or later. Compiled with `--release 11` and tested on JDK 11, 17, 21, 25 (latest LTS) and 27 (latest).
+Runs on Java 8 or later and on Android 7.0 (API 24) or later. Tested on JDK 11, 17, 21, 25 (latest LTS) and 27
+(latest). Library code is compiled with `--release 8` and checked against the Android API 24 signature; only the
+optional `java.net.http` transport is compiled for Java 11. On Android, see [Android](#android).
 
 ```xml
 <dependencies>
@@ -57,6 +59,73 @@ Requires Java 11 or later. Compiled with `--release 11` and tested on JDK 11, 17
   </repository>
 </repositories>
 ```
+
+## Android
+
+The SDK works in Android apps written in Java or Kotlin, minSdk 24 or higher. On Android it sends requests with
+`HttpURLConnection` (Android has no `java.net.http`); it picks that automatically, so no setup is needed for it.
+
+1. Add the dependency to `app/build.gradle`, with the Meet Hour repository in `settings.gradle`:
+
+   ```groovy
+   // settings.gradle
+   dependencyResolutionManagement {
+       repositories {
+           maven { url = uri("https://repo.meethour.io/maven/releases/") }
+           google()
+           mavenCentral()
+       }
+   }
+
+   // app/build.gradle
+   dependencies {
+       implementation 'go.meethour.io.javasdk:meethour_sdk:1.1.0'
+   }
+   ```
+
+   Until 1.1.0 is published there, build it locally with `./mvnw install -DskipTests` and add `mavenLocal()` first in
+   the `repositories` block above.
+
+2. Allow network access in `AndroidManifest.xml`:
+
+   ```xml
+   <uses-permission android:name="android.permission.INTERNET" />
+   ```
+
+3. Call the API off the main thread (Android throws `NetworkOnMainThreadException` otherwise):
+
+   ```java
+   MeetHourClient client = MeetHourClient.builder()
+           .accessToken(token)          // from your backend; never ship the client secret in an app
+           .timeoutMillis(20_000)
+           .build();
+
+   executor.execute(() -> {
+       Map<String, Object> params = new HashMap<>();
+       params.put("limit", 10);
+       JsonObject upcoming = client.meetings().upcomingMeetings(params);
+       runOnUiThread(() -> show(upcoming));
+   });
+   ```
+
+   In Kotlin, call it from `withContext(Dispatchers.IO) { ... }`.
+
+**No desugaring needed.** The SDK uses no `java.time`, `java.nio.file` or other API that Android adds after API 24
+on its Android path. A few JVM conveniences need API 26 and are marked `@JvmOnly`: `Builder.timeout(Duration)` and
+`getTimeout()` (use `timeoutMillis(long)` / `getTimeoutMillis()`), and `MeetHourFile.of(Path)` (use
+`MeetHourFile.of(File)`, a `byte[]` or an `InputStream`). Calling those on API 24-25 needs
+[core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring); on API 26+
+they work as they are.
+
+**R8 / ProGuard:** the jar carries its own rules (`META-INF/proguard/meethour-java-sdk.pro`), so release builds with
+`minifyEnabled true` need nothing added.
+
+**org.json:** the SDK still depends on `org.json:json` for 1.0.x code but does not use it itself. Android provides
+its own `org.json`, so the Android Gradle plugin ignores that dependency with a warning; to silence it, exclude it:
+`implementation('go.meethour.io.javasdk:meethour_sdk:1.1.0') { exclude group: 'org.json', module: 'json' }`.
+
+**Secrets:** don't put your client secret or a Meet Hour password in an app. Log in on your own backend and pass the
+access token to the app (`builder().accessToken(...)`).
 
 ## Quick start
 
@@ -117,15 +186,22 @@ You can also call any catalogue endpoint by name: `client.call("scheduleMeeting"
 |---|---|---|
 | `baseUrl(String)` | `https://api.meethour.io` | API host |
 | `apiVersion(String)` | `v1.2` | Version segment of versioned paths (`/api/{apiVersion}/...`) |
-| `timeout(Duration)` | 30 s | Connect and request timeout |
+| `timeout(Duration)` / `timeoutMillis(long)` | 30 s | Connect and request timeout (`timeoutMillis` on Android below API 26) |
 | `accessToken(String)` | — | Token obtained earlier (skip `login`) |
 | `refreshToken(String)` | — | Enables automatic refresh together with the client credentials |
 | `clientId(String)` / `clientSecret(String)` | — | Used by `login`, `refreshToken` and `forgotPassword`, and for auto-refresh |
-| `httpClient(HttpClient)` | new `java.net.http.HttpClient` | Custom client (proxy, TLS, tests) |
+| `transport(HttpTransport)` | `java.net.http` if present, else `HttpURLConnection` | How requests are sent (see below) |
 
 All state (base URL, version, tokens) lives on the instance: several clients can run side by side, and a client can be
 shared between threads. `getAccessToken()`, `setAccessToken()`, `getRefreshToken()` and `setRefreshToken()` read and
 replace the tokens.
+
+**HTTP transport:** requests go through an `HttpTransport`. The default is `JdkHttpTransport`
+(`java.net.http`) when the running Java has it and `UrlConnectionTransport` (`HttpURLConnection`) otherwise, which is
+what Android gets. Pass `new JdkHttpTransport(myHttpClient)` to use your own `java.net.http.HttpClient` (proxy, TLS),
+`new UrlConnectionTransport()` to force `HttpURLConnection` (override its `openConnection(URL)` to customise the
+connection), or implement `HttpTransport` yourself to use another HTTP library such as OkHttp. The system property
+`meethour.http.transport=urlconnection` (or `jdk`) forces the default choice.
 
 **Auto-refresh:** when a call that needs a token gets HTTP 401 and the client has a refresh token, client id and
 client secret, it refreshes the token once (`POST /oauth/token`, `grant_type=refresh_token`), stores the new tokens and
@@ -1303,6 +1379,11 @@ api.invite([ {...}, {...}, {...} ]).then(() => {
 
 The Maven Wrapper downloads Maven 3.9.16, which the build plugins need (Maven 3.9 or later also works). CI runs
 `./mvnw verify` on JDK 11, 17, 21, 25 and 27 (`.github/workflows/test.yml`).
+
+`./mvnw test` runs the suite twice: once on the default transport (`java.net.http`) and once with
+`meethour.http.transport=urlconnection`, the `HttpURLConnection` transport Android uses (reports in
+`target/surefire-reports-urlconnection`). `HttpTransportTest` also forces `UrlConnectionTransport` directly. The build
+fails if library code calls an API that Android API 24 lacks (animal-sniffer, Android API 24 signature).
 
 The unit tests use a local mock server and need no credentials. The live smoke test (`LiveSmokeTest`) runs only when
 `MEETHOUR_CLIENT_ID`, `MEETHOUR_CLIENT_SECRET`, `MEETHOUR_USERNAME` and `MEETHOUR_PASSWORD` (and optionally

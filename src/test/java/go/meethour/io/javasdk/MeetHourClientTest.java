@@ -1,6 +1,7 @@
 package go.meethour.io.javasdk;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -95,6 +96,20 @@ class MeetHourClientTest {
         assertTrue(r.getHeader("Content-Type").startsWith("application/json"));
         assertEquals("meethour-java-sdk/" + MeetHourClient.VERSION, r.getHeader("User-Agent"));
         assertEquals("MH1", body(r).get("meeting_id").getAsString());
+    }
+
+    @Test
+    void archiveMeetingWithOnlyMeetingIdIsSent() throws Exception {
+        server.enqueue(json(200, "{\"success\":true}"));
+        MeetHourClient client = builder().accessToken("tok-1").build();
+
+        client.meetings().archiveMeeting(map("meeting_id", "MH123"));
+
+        RecordedRequest r = take();
+        assertEquals("/api/v1.2/meeting/archivemeeting", r.getPath());
+        JsonObject sent = body(r);
+        assertEquals("MH123", sent.get("meeting_id").getAsString());
+        assertFalse(sent.has("id"));
     }
 
     @Test

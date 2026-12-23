@@ -51,7 +51,25 @@ All notable changes to this SDK are documented here. The project follows [Semant
   `meeting_agenda`, `meeting_topic`, `old_attend`, `is_recurring`, `repeat_interval` and `recurring_type`.
 - `EditMeeting` had no way to set anything but `meeting_id`; it now has fluent setters and getters for every field.
 - `ScheduleMeetingType` sends `end_date_time` instead of `endDateTime`.
-
+- `EditMeeting` also sets and sends `weeklyWeekDays` (as a one-item array), `monthlyBy`, `monthlyByDay`,
+  `montlyByWeekday` / `montlyByWeekdayIndex` (the edit API's spelling; the setters are `setMonthlyByWeekday` and
+  `setMonthlyByWeekdayIndex`), `default_recording_storage` and `send_calendar_invite`.
+- `ScheduleMeetingType` has chainable setters for every optional field (duration, recurrence, agenda, ...), and
+  sends `meeting_agenda` and `instructions`.
+- `CompletedMeetings` has chainable setters and a `(limit, page, showAll)` constructor, so completed meetings can be
+  paged; `show_all` is sent as `1`/`0`.
+- `new ArchiveMeetings(meetingId)` archives by the meeting's string `meeting_id`. `ArchiveMeetings(Integer id)` is
+  deprecated and still sends the internal `id`, which the API also accepts.
+- `ApiServices` no longer swallows network errors: a connection failure, a timeout (30 s to connect, 60 s for the
+  response) or an interrupt throws `MeetHourNetworkException` instead of returning `null`, and an interrupt keeps the
+  thread's interrupt flag. HTTP error responses are still returned as the API's JSON. One `HttpClient` is shared, and
+  `login` / `refreshtoken` no longer send an empty `Authorization: Bearer` header.
+- The published POM lists Gson and org.json, so Maven and Gradle pull them in. The 1.0.0 jar was published without
+  a POM, which failed at run time with `NoClassDefFoundError: com/google/gson/Gson`.
+- README: no `<scope>test</scope>` on the dependency (the SDK is needed at run time), a Gradle snippet, the correct
+  example path (`Web/Java/Core-Java`) and the pre-requisites, including the free trial.
+- The live example `Test.java` (a `main` with no tests) is renamed `LiveApiExample.java`, so the test runner no longer
+  picks it up.
 - `getTimezones` and `getCountries` send the bearer token; the API answers 401 without a signed-in user.
 - `login` and `refreshToken` throw `MeetHourApiException` when the response has no `access_token`. Wrong credentials
   come back as HTTP 200 with `{"error": "invalid_grant", ...}`, which used to be returned as if the login had worked.

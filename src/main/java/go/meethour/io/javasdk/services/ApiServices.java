@@ -7,6 +7,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.time.Duration;
+
+import go.meethour.io.javasdk.exceptions.MeetHourNetworkException;
 
 import go.meethour.io.javasdk.types.AddContactType;
 import go.meethour.io.javasdk.types.ArchiveMeetings;
@@ -43,12 +46,22 @@ public class ApiServices {
         return API_VERSION;
     }
 
+    /** How long to wait for the connection and for the response. */
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
+
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .connectTimeout(CONNECT_TIMEOUT)
+            .build();
+
     public ApiServices() {
-        HttpClient.newHttpClient();
     }
 
     public static String apiEndpointUrl(String endpoint) {
-        String base_url = BASE_URL;
+        return apiEndpointUrl(endpoint, BASE_URL);
+    }
+
+    static String apiEndpointUrl(String endpoint, String base_url) {
         switch (endpoint) {
             case "login":
                 return base_url + "/oauth/token";
@@ -104,37 +117,48 @@ public class ApiServices {
         }
     }
 
+    /**
+     * Sends the request and returns the response body: the API's JSON, also for HTTP errors (4xx / 5xx),
+     * which carry success = false and a message.
+     *
+     * @throws MeetHourNetworkException if the API could not be reached, the request timed out, or the thread
+     *                                  was interrupted (earlier versions returned null without saying why).
+     */
     public static String postFetch(String token, String endpoint, String body, String pathParam) {
-        // System.out.println("URL: " + endpoint + "\n Payload: " + body);
-        String constructedUrl = substitutePathParameter(apiEndpointUrl(endpoint), pathParam);
-        HttpClient client = HttpClient.newHttpClient();
+        return postFetch(token, endpoint, body, pathParam, BASE_URL);
+    }
+
+    static String postFetch(String token, String endpoint, String body, String pathParam, String baseUrl) {
+        String constructedUrl = substitutePathParameter(apiEndpointUrl(endpoint, baseUrl), pathParam);
 
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(constructedUrl))
+                .timeout(REQUEST_TIMEOUT)
                 .header("Content-Type", "application/json")
                 .POST(BodyPublishers.ofString(body));
 
-        if (token != null && !token.isEmpty()) {
-            builder.header("Authorization", "Bearer " + token);
+        if (token != null && !token.trim().isEmpty()) {
+            builder.header("Authorization", "Bearer " + token.trim());
         }
 
         HttpRequest request = builder.build();
 
         try {
-            HttpResponse<String> response = client.send(request, BodyHandlers.ofString());
-            // System.out.println("Response Code: " + response.statusCode());
-            // System.out.println("Response: " + response.body());
+            HttpResponse<String> response = HTTP_CLIENT.send(request, BodyHandlers.ofString());
             return response.body();
-        } catch (IOException | InterruptedException e) {
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " was interrupted", e);
+        } catch (IOException e) {
+            throw new MeetHourNetworkException("Meet Hour API request to " + constructedUrl + " failed: " + e, e);
         }
-        return null;
     }
 
     /** @deprecated Use {@code MeetHourClient.auth().login(...)}. */
     @Deprecated
     public String login(LoginType loginDetails) {
         String body = loginDetails.prepare();
-        return postFetch(" ", "login", body, null);
+        return postFetch("", "login", body, null);
     }
 
     /** @deprecated Use {@code MeetHourClient.contacts().addContact(...)}. */
@@ -234,7 +258,7 @@ public class ApiServices {
     public String refreshtoken(RefreshToken refresh) {
 
         String body = refresh.prepare();
-        return postFetch(" ", "refresh_token", body, null);
+        return postFetch("", "refresh_token", body, null);
     }
 
     /** @deprecated Use {@code MeetHourClient.utility().getTimezones(...)}. */

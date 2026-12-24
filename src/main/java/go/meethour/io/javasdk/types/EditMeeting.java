@@ -32,9 +32,25 @@ public class EditMeeting {
     private String meetingTopic;
     private List<Object> oldAttend;
     private List<String> options;
+    private String video_quality;
 
     public EditMeeting(String meeting_id) {
         this.meeting_id = meeting_id;
+    }
+
+    /**
+     * Optional. Video quality for this meeting: "auto", "1080" (Full HD), "2160" (Ultra HD / 4K), or "" for the
+     * account's Config Settings. Not set (null): not sent (the meeting keeps its saved value). 1080 / 2160 need the meeting owner's plan
+     * (Developer, Webinar, Enterprise, Enterprise Self Host) or exclusive access, otherwise the API answers code
+     * 1151; an unknown value answers 1152.
+     */
+    public EditMeeting setVideoQuality(String videoQuality) {
+        this.video_quality = videoQuality;
+        return this;
+    }
+
+    public String getVideoQuality() {
+        return video_quality;
     }
 
     public String prepare() {
@@ -81,6 +97,8 @@ public class EditMeeting {
             editMeeting.put("repeatInterval", repeatInterval);
         if (recurringType != null)
             editMeeting.put("recurringType", recurringType);
+        if (video_quality != null)
+            editMeeting.put("video_quality", video_quality);
         Gson gson = new Gson();
         return gson.toJson(editMeeting);
     }

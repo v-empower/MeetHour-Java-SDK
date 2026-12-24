@@ -179,6 +179,29 @@ String JwtToken = jwtresponses.getString("jwt");
 </html>
 
 ```
+### Full HD / Ultra HD video
+
+`ScheduleMeetingType` and `EditMeeting` have `setVideoQuality(String)`: `"1080"` (Full HD), `"2160"` (Ultra HD / 4K), `"auto"`, or `""` to use the account's Config Settings. Leave it unset on edit to keep the saved value. Full HD / Ultra HD need the meeting owner's plan (Developer, Webinar, Enterprise or Enterprise Self Host) or exclusive access from Meet Hour; otherwise the API answers code `1151` (an unknown value answers `1152`).
+
+```java
+ScheduleMeetingType meeting = new ScheduleMeetingType("Product demo", "123456", "10:00", "AM",
+        "15-01-2027", "America/New_York", 0, 0, null, null, null);
+meeting.setVideoQuality("1080"); // Full HD
+JSONObject response = new JSONObject(apiServices.schedulemeeting(meeting, access_token));
+if (response.optInt("code") == 1151) {
+    // The plan does not include Full HD / Ultra HD
+}
+
+// Start a join token in Ultra HD: a starting quality and ceiling, not a lock
+// (720, 480, 360 or 240 still lock the meeting to that quality).
+Map<String, Object> config = new HashMap<>();
+config.put("customResolution", 2160);
+GenerateJwt jwt = new GenerateJwt(meeting_id, null, null, config);
+String jwtObject = apiServices.generatejwt(jwt, access_token);
+```
+
+In the meeting, Ultra HD is used only in one-to-one calls and Full HD for up to two videos at once; the quality steps down automatically on hot or slow devices, on cameras that cannot capture it and on slow connections. The mobile apps receive Full HD but never send it.
+
 ### API End Points Supported
 Important points:
 => Instead of '{version}', you to pass our latest version whenever you call the given functions. Currently we are using v1.2 Same version applies to the below calls.

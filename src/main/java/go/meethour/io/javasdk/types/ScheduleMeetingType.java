@@ -36,6 +36,7 @@ public class ScheduleMeetingType {
     private Integer weeklyWeekDays;
     private List<String> attend;
     private List<String> hostusers;
+    private String video_quality;
 
     // New constructor
     public ScheduleMeetingType(String meeting_name, String passcode, String meeting_time, String meeting_meridiem,
@@ -52,6 +53,21 @@ public class ScheduleMeetingType {
         this.options = options;
         this.attend = attend;
         this.hostusers = hostusers;
+    }
+
+    /**
+     * Optional. Video quality for this meeting: "auto", "1080" (Full HD), "2160" (Ultra HD / 4K), or "" for the
+     * account's Config Settings. Not set (null): not sent. 1080 / 2160 need the meeting owner's plan
+     * (Developer, Webinar, Enterprise, Enterprise Self Host) or exclusive access, otherwise the API answers code
+     * 1151; an unknown value answers 1152.
+     */
+    public ScheduleMeetingType setVideoQuality(String videoQuality) {
+        this.video_quality = videoQuality;
+        return this;
+    }
+
+    public String getVideoQuality() {
+        return video_quality;
     }
 
     public String prepare() {
@@ -106,6 +122,8 @@ public class ScheduleMeetingType {
             scheduleMeeting.put("repeat_interval", repeat_interval);
         if (weeklyWeekDays != null)
             scheduleMeeting.put("weeklyWeekDays", weeklyWeekDays);
+        if (video_quality != null)
+            scheduleMeeting.put("video_quality", video_quality);
 
         Gson gson = new Gson();
         return gson.toJson(scheduleMeeting);

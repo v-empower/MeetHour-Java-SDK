@@ -9,6 +9,11 @@ public class GenerateJwt {
     private String meetingId;
     private Integer contactId;
     private Object uiConfig;
+    /**
+     * Optional conference config. customResolution: 720, 480, 360 or 240 lock the quality; 1080 (Full HD) or
+     * 2160 (Ultra HD) set the starting quality and ceiling and need the meeting owner's plan (code 1151).
+     * Any other value answers code 1150.
+     */
     private Object config;
 
     public GenerateJwt(String meetingId, Integer contactId, Object uiConfig, Object config) {

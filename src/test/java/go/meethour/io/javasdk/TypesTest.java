@@ -1,13 +1,13 @@
 package go.meethour.io.javasdk;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 
 import org.json.JSONObject;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import go.meethour.io.javasdk.types.ArchiveMeetings;
 import go.meethour.io.javasdk.types.CompletedMeetings;
@@ -62,8 +62,29 @@ public class TypesTest {
         assertEquals("Plan", body.getString("meeting_agenda"));
         assertEquals("ALLOW_GUEST", body.getJSONArray("options").getString(0));
         for (String camel : new String[] {"isShowPortal", "durationHr", "endDateTime", "oldAttend", "meetingAgenda"}) {
-            assertFalse(camel + " must not be sent", body.has(camel));
+            assertFalse(body.has(camel), camel + " must not be sent");
         }
+    }
+
+    @Test
+    public void editMeetingRecurrenceAndInviteFields() {
+        JSONObject body = new JSONObject(new EditMeeting("MH123")
+                .setWeeklyWeekDays(3)
+                .setMonthlyBy("weekday")
+                .setMonthlyByDay("15")
+                .setMonthlyByWeekday("2")
+                .setMonthlyByWeekdayIndex("1")
+                .setDefaultRecordingStorage("Local")
+                .setSendCalendarInvite(1)
+                .prepare());
+        assertEquals(3, body.getJSONArray("weeklyWeekDays").getInt(0));
+        assertEquals("weekday", body.getString("monthlyBy"));
+        assertEquals("15", body.getString("monthlyByDay"));
+        // The edit meeting API spells these two without the "h".
+        assertEquals("2", body.getString("montlyByWeekday"));
+        assertEquals("1", body.getString("montlyByWeekdayIndex"));
+        assertEquals("Local", body.getString("default_recording_storage"));
+        assertEquals(1, body.getInt("send_calendar_invite"));
     }
 
     @Test

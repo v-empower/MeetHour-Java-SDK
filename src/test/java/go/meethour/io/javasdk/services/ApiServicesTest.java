@@ -1,14 +1,14 @@
 package go.meethour.io.javasdk.services;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.net.ServerSocket;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import go.meethour.io.javasdk.exceptions.MeetHourApiException;
+import go.meethour.io.javasdk.exceptions.MeetHourNetworkException;
 
 public class ApiServicesTest {
 
@@ -21,8 +21,8 @@ public class ApiServicesTest {
         // Nothing listens on the port now: the connection is refused.
         try {
             ApiServices.postFetch("token", "user_details", "{}", null, "http://127.0.0.1:" + port);
-            fail("Expected MeetHourApiException");
-        } catch (MeetHourApiException e) {
+            fail("Expected MeetHourNetworkException");
+        } catch (MeetHourNetworkException e) {
             assertTrue(e.getMessage().contains("failed"));
         }
     }

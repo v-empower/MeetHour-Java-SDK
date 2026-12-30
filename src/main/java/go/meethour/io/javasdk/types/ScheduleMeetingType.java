@@ -35,9 +35,15 @@ public class ScheduleMeetingType {
     private List<String> options;
     private String recurring_type;
     private Integer repeat_interval;
-    private Integer weeklyWeekDays;
+    private Integer weeklyWeekDays; // kept for 1.0.x compatibility; sent as a one-item array
+    private List<Integer> weeklyWeekDaysList;
     private List<String> attend;
     private List<String> hostusers;
+    // Presentation mode, share audio, share video: 1 = on, 0 = off, null = not sent.
+    // Not sent on schedule means on; not sent on edit keeps the saved value.
+    private Integer presentationMode;
+    private Integer shareAudio;
+    private Integer shareVideo;
 
     // New constructor
     public ScheduleMeetingType(String meeting_name, String passcode, String meeting_time, String meeting_meridiem,
@@ -54,6 +60,59 @@ public class ScheduleMeetingType {
         this.options = options;
         this.attend = attend;
         this.hostusers = hostusers;
+    }
+
+    /**
+     * Weekdays for a weekly recurring meeting. The API takes an array, so a single day is sent as
+     * a one-item array.
+     */
+    public ScheduleMeetingType setWeeklyWeekDays(Integer weeklyWeekDay) {
+        this.weeklyWeekDays = weeklyWeekDay;
+        this.weeklyWeekDaysList = null;
+        return this;
+    }
+
+    /** Weekdays for a weekly recurring meeting, sent as {@code weeklyWeekDays: [...]}. */
+    public ScheduleMeetingType setWeeklyWeekDays(List<Integer> weeklyWeekDays) {
+        this.weeklyWeekDaysList = weeklyWeekDays;
+        return this;
+    }
+
+    public List<Integer> getWeeklyWeekDays() {
+        if (weeklyWeekDaysList != null) {
+            return weeklyWeekDaysList;
+        }
+        return weeklyWeekDays == null ? null : java.util.Collections.singletonList(weeklyWeekDays);
+    }
+
+    /** {@code presentation_mode}: 1 on, 0 off, null not sent. Needs the Meet Hour portal release with this option; older servers ignore it. */
+    public ScheduleMeetingType setPresentationMode(Integer presentationMode) {
+        this.presentationMode = presentationMode;
+        return this;
+    }
+
+    public Integer getPresentationMode() {
+        return presentationMode;
+    }
+
+    /** {@code share_audio}: 1 on, 0 off, null not sent. */
+    public ScheduleMeetingType setShareAudio(Integer shareAudio) {
+        this.shareAudio = shareAudio;
+        return this;
+    }
+
+    public Integer getShareAudio() {
+        return shareAudio;
+    }
+
+    /** {@code share_video}: 1 on, 0 off, null not sent. */
+    public ScheduleMeetingType setShareVideo(Integer shareVideo) {
+        this.shareVideo = shareVideo;
+        return this;
+    }
+
+    public Integer getShareVideo() {
+        return shareVideo;
     }
 
     // Optional fields: the setters return this, so calls can be chained.
@@ -79,7 +138,6 @@ public class ScheduleMeetingType {
     /** daily, weekly or monthly. */
     public ScheduleMeetingType setRecurringType(String recurringType) { this.recurring_type = recurringType; return this; }
     public ScheduleMeetingType setRepeatInterval(Integer repeatInterval) { this.repeat_interval = repeatInterval; return this; }
-    public ScheduleMeetingType setWeeklyWeekDays(Integer weeklyWeekDays) { this.weeklyWeekDays = weeklyWeekDays; return this; }
 
     public String prepare() {
         Map<String, Object> scheduleMeeting = new HashMap<String, Object>();
@@ -135,9 +193,17 @@ public class ScheduleMeetingType {
             scheduleMeeting.put("recurring_type", recurring_type);
         if (repeat_interval != null)
             scheduleMeeting.put("repeat_interval", repeat_interval);
-        if (weeklyWeekDays != null)
-            scheduleMeeting.put("weeklyWeekDays", weeklyWeekDays);
+        if (weeklyWeekDaysList != null)
+            scheduleMeeting.put("weeklyWeekDays", weeklyWeekDaysList);
+        else if (weeklyWeekDays != null)
+            scheduleMeeting.put("weeklyWeekDays", java.util.Collections.singletonList(weeklyWeekDays));
 
+        if (presentationMode != null)
+            scheduleMeeting.put("presentation_mode", presentationMode);
+        if (shareAudio != null)
+            scheduleMeeting.put("share_audio", shareAudio);
+        if (shareVideo != null)
+            scheduleMeeting.put("share_video", shareVideo);
         Gson gson = new Gson();
         return gson.toJson(scheduleMeeting);
     }

@@ -50,7 +50,9 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.release>11</maven.compiler.release>
+    <!-- Library code: Java 8 bytecode and Android API 24 APIs, except the java.net.http transport (Java 11). -->
+    <maven.compiler.release>8</maven.compiler.release>
+    <maven.compiler.testRelease>11</maven.compiler.testRelease>
     <gson.version>2.15.0</gson.version>
     <junit.version>5.14.5</junit.version>
     <mockwebserver.version>5.5.1</mockwebserver.version>
@@ -89,12 +91,81 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.16.0</version>
         <configuration>
-          <release>11</release>
+          <release>8</release>
+          <testRelease>11</testRelease>
+          <compilerArgs>
+            <!-- Newer JDKs warn that release 8 is old; it is kept on purpose for Android. -->
+            <arg>-Xlint:-options</arg>
+          </compilerArgs>
         </configuration>
+        <executions>
+          <execution>
+            <id>default-compile</id>
+            <configuration>
+              <excludes>
+                <exclude>go/meethour/io/javasdk/http/JdkHttpTransport.java</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+          <execution>
+            <!-- The only class that uses java.net.http; loaded by name, so Android never touches it. -->
+            <id>compile-java11-transport</id>
+            <phase>compile</phase>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <release>11</release>
+              <includes>
+                <include>go/meethour/io/javasdk/http/JdkHttpTransport.java</include>
+              </includes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!-- Fails the build if library code calls an API Android 7.0 (API 24) does not have. -->
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>animal-sniffer-maven-plugin</artifactId>
+        <version>1.24</version>
+        <configuration>
+          <signature>
+            <groupId>net.sf.androidscents.signature</groupId>
+            <artifactId>android-api-level-24</artifactId>
+            <version>7.0_r2</version>
+          </signature>
+          <annotations>
+            <annotation>go.meethour.io.javasdk.JvmOnly</annotation>
+          </annotations>
+        </configuration>
+        <executions>
+          <execution>
+            <id>android-api-24</id>
+            <phase>process-classes</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.7.0</version>
+        <executions>
+          <execution>
+            <!-- The whole suite again on the HttpURLConnection transport (the one Android uses). -->
+            <id>urlconnection-transport</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+            <configuration>
+              <systemPropertyVariables>
+                <meethour.http.transport>urlconnection</meethour.http.transport>
+              </systemPropertyVariables>
+              <reportsDirectory>${project.build.directory}/surefire-reports-urlconnection</reportsDirectory>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <artifactId>maven-source-plugin</artifactId>
@@ -113,6 +184,8 @@
         <version>3.12.0</version>
         <configuration>
           <doclint>none</doclint>
+          <!-- Documents the java.net.http transport too. -->
+          <release>11</release>
           <quiet>true</quiet>
         </configuration>
         <executions>

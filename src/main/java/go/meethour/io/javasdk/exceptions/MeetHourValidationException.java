@@ -11,9 +11,20 @@ public class MeetHourValidationException extends MeetHourException {
     private final List<String> missingFields;
 
     public MeetHourValidationException(String endpoint, List<String> missingFields) {
-        super(endpoint + ": missing required field(s): " + String.join(", ", missingFields));
+        super(endpoint + ": missing required field(s): " + join(missingFields));
         this.endpoint = endpoint;
         this.missingFields = Collections.unmodifiableList(missingFields);
+    }
+
+    private static String join(List<String> fields) {
+        StringBuilder sb = new StringBuilder();
+        for (String field : fields) {
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(field);
+        }
+        return sb.toString();
     }
 
     /** Catalogue name of the method that was called. */

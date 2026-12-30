@@ -25,10 +25,16 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 
     API Documentation Link - https://docs.v-empower.com/docs/MeetHour-API/
 
+## Pre-requisites
+
+1. Go to meethour.io and sign up for the Developer plan or a higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
+2. Then go to the Developer menu and keep your client ID, client secret and API key ready for this SDK.
+3. Java 11 or later.
+
 ## Meet Hour Java Example
 
 ```
-    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Java/Core-Java
+    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/Core-Java
 ```
 
 ## Maven Repo
@@ -39,26 +45,439 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 
 ## Install
 
+Requires Java 11 or later. Compiled with `--release 11` and tested on JDK 11, 17, 21, 25 (latest LTS) and 27 (latest).
+
+```xml
+<dependencies>
+  <dependency>
+    <groupId>go.meethour.io.javasdk</groupId>
+    <artifactId>meethour_sdk</artifactId>
+    <version>1.1.0</version>
+  </dependency>
+</dependencies>
+
+<repositories>
+  <repository>
+    <id>meethour-repo</id>
+    <url>https://repo.meethour.io/maven/releases/</url>
+  </repository>
+</repositories>
 ```
-  <dependencies>
-    <dependency>
-      <groupId>go.meethour.io.javasdk</groupId>
-      <artifactId>meethour_sdk</artifactId>
-      <version>1.0.0</version>
-      <scope>test</scope>
-    </dependency>
-  </dependencies>
 
+Do not add `<scope>test</scope>`: the SDK is needed at run time. Maven pulls in Gson and org.json from the SDK's POM.
 
-    <repositories>
-        <repository>
-            <id>meethour-repo</id>
-            <url>https://repo.meethour.io/maven/releases/</url>
-        </repository>
-    </repositories>
+Gradle:
+
+```groovy
+repositories {
+    mavenCentral()
+    maven { url "https://repo.meethour.io/maven/releases/" }
+}
+dependencies {
+    implementation "go.meethour.io.javasdk:meethour_sdk:1.1.0"
+}
 ```
 
-### API Usage
+## Quick start
+
+```java
+import java.util.Map;
+
+import com.google.gson.JsonObject;
+
+import go.meethour.io.javasdk.MeetHourClient;
+import go.meethour.io.javasdk.exceptions.MeetHourApiException;
+
+MeetHourClient client = MeetHourClient.builder()
+        .clientId(System.getenv("MEETHOUR_CLIENT_ID"))
+        .clientSecret(System.getenv("MEETHOUR_CLIENT_SECRET"))
+        .build();
+
+// Password grant: the access and refresh tokens are stored on the client.
+client.login("you@example.com", "your-password");
+
+JsonObject scheduled = client.meetings().scheduleMeeting(Map.of(
+        "meeting_name", "Weekly sync",
+        "passcode", "123456",
+        "meeting_date", "30-12-2026",
+        "meeting_time", "10:00",
+        "meeting_meridiem", "AM",
+        "duration_hr", 1,
+        "duration_min", 0,
+        "timezone", "Asia/Kolkata"));
+
+String meetingId = scheduled.getAsJsonObject("data").get("meeting_id").getAsString();
+JsonObject jwt = client.meetings().generateJwt(Map.of("meeting_id", meetingId));
+
+try {
+    client.meetings().viewMeeting(Map.of("meeting_id", "does-not-exist"));
+} catch (MeetHourApiException e) {
+    System.out.println(e.getStatus() + " " + e.getCode() + " " + e.getMessage() + " " + e.getErrors());
+}
+```
+
+Every method is available on its module (`client.meetings().scheduleMeeting(...)`) and flat on the client
+(`client.scheduleMeeting(...)`). Parameters can be:
+
+- a `Map<String, ?>`,
+- a Gson `JsonObject` or a JSON string,
+- one of the 1.0.x request types (`ScheduleMeetingType`, `GenerateJwt`, ...),
+- any object Gson can serialise.
+
+Methods with no required fields also have a no-argument overload (`client.meetings().upcomingMeetings()`).
+Required fields are checked before the request is sent (`MeetHourValidationException` names the missing ones);
+any extra keys are sent as they are, so new server fields work without an SDK release. Responses are the decoded
+JSON as a Gson `JsonObject` (a top-level array is wrapped as `{"data": [...]}`).
+
+You can also call any catalogue endpoint by name: `client.call("scheduleMeeting", params)`.
+
+## Client options
+
+| Builder method | Default | Purpose |
+|---|---|---|
+| `baseUrl(String)` | `https://api.meethour.io` | API host |
+| `apiVersion(String)` | `v1.2` | Version segment of versioned paths (`/api/{apiVersion}/...`) |
+| `timeout(Duration)` | 30 s | Connect and request timeout |
+| `accessToken(String)` | — | Token obtained earlier (skip `login`) |
+| `refreshToken(String)` | — | Enables automatic refresh together with the client credentials |
+| `clientId(String)` / `clientSecret(String)` | — | Used by `login`, `refreshToken` and `forgotPassword`, and for auto-refresh |
+| `httpClient(HttpClient)` | new `java.net.http.HttpClient` | Custom client (proxy, TLS, tests) |
+
+All state (base URL, version, tokens) lives on the instance: several clients can run side by side, and a client can be
+shared between threads. `getAccessToken()`, `setAccessToken()`, `getRefreshToken()` and `setRefreshToken()` read and
+replace the tokens.
+
+**Auto-refresh:** when a call that needs a token gets HTTP 401 and the client has a refresh token, client id and
+client secret, it refreshes the token once (`POST /oauth/token`, `grant_type=refresh_token`), stores the new tokens and
+retries the call once. A second 401 is thrown.
+
+## Errors
+
+| Exception | When | Details |
+|---|---|---|
+| `MeetHourApiException` | HTTP status ≥ 400, or HTTP 200 with `"success": false` | `getStatus()`, `getCode()`, `getMessage()`, `getErrors()` (validation errors by field), `getBody()` (raw) |
+| `MeetHourValidationException` | Required fields missing; nothing was sent | `getEndpoint()`, `getMissingFields()` |
+| `MeetHourNetworkException` | Connection failure, timeout, interruption | `getCause()` |
+
+All three extend `MeetHourException` (unchecked).
+
+`login` and `refreshToken` throw `MeetHourApiException` whenever the response has no `access_token`. That includes
+wrong credentials, which `oauth/token` answers with HTTP 200 and `{"error": "invalid_grant", ...}`. The exception
+keeps the status as received. Its message comes from `error_description`, `message` or `error`, and `getCode()` is the
+OAuth `error` (for example `invalid_grant`) when the body has no `code`.
+
+## Webhooks
+
+Meet Hour signs each webhook delivery with an `X-Signature` header: the hex HMAC-SHA256 of the raw request body,
+keyed with your webhook signing secret. Verify the body exactly as received, before parsing it.
+
+```java
+import go.meethour.io.javasdk.webhooks.WebhookEvent;
+import go.meethour.io.javasdk.webhooks.Webhooks;
+
+String rawBody = ...; // the request body, unmodified
+if (!Webhooks.verifySignature(rawBody, request.getHeader("X-Signature"), signingSecret)) {
+    response.setStatus(401);
+    return;
+}
+WebhookEvent event = Webhooks.parseEvent(rawBody);
+switch (event.getEventType()) {
+    case WebhookEvent.JOIN_MEETING:            // event.getData() has meeting_id, attendee, location, ...
+    case WebhookEvent.EXIT_MEETING:
+    case WebhookEvent.SAVE_MEETING_RECORDING:
+    default:
+}
+```
+
+The comparison is constant time. The server sends the signature as plain lowercase hex. `verifySignature` also
+accepts it in upper case, with surrounding whitespace, or with a `sha256=` prefix; any of these verify the same
+signature. `parseEvent` returns `event_type`, `event_id`, `timestamp` and `data`.
+
+## Method reference
+
+All 114 public v1.2 endpoints, generated from [`spec/endpoints.json`](spec/endpoints.json). A unit test fails if any of
+them has no SDK method. Every method takes `Map<String, ?>` or `Object` and returns `JsonObject`.
+
+Endpoints that only Meet Hour's own apps and conference servers use (registration, social login, phone and e-mail
+verification, recording and live-stream settings lookups, moderator options, participant totals, the feature list) are
+private and not part of this SDK.
+
+For weekly recurring meetings, `weeklyWeekDays` is an array of weekdays (`List.of(1, 3)`). A single value is sent as a
+one-item array, and `ScheduleMeetingType.setWeeklyWeekDays` takes either an `Integer` or a `List<Integer>`.
+
+**Contact ids for groups.** `addContactsToGroup` and `removeContactsFromGroup` take `contact_id` as a list of contact
+ids (`List.of(12, 15)`). A single id is sent as a one-item list.
+
+**Time zones and countries** (`getTimezones`, `getCountries`) need a signed-in user: log in first, or pass an access
+token.
+
+**Webinar registration, registrants, payments and participants.** All take `room` or `meeting_id`.
+
+- `viewRegistration` / `updateRegistration` read and change the registration settings: `mode`, `capacity`,
+  `closes_at`, `fields`, `questions`, `landing`, `price` (amount in major units, or `null` for free) and `reminders`.
+- `uploadRegistrationMedia` uploads a picture or video for the landing page and returns its `url`.
+- Registrants: `viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail` and `importRegistrants`.
+  `exportRegistrants` returns the CSV as a `String`.
+- Payments: `listWebinarPayments`.
+- Participants: `listParticipants`, `addParticipant` (`name` and `role` required), `updateParticipant` and
+  `removeParticipant`.
+- `scheduleWebinar` also takes `registration` and `notify` (default `false`).
+
+File fields (`banner`, `file`) take a `MeetHourFile`, `Path`, `File`, `byte[]` or `InputStream`. With a file the
+request is sent as `multipart/form-data`:
+
+- Other fields go as form fields, with nested values in bracket notation (`questions[0][label]`).
+- Booleans go as `1`/`0`, and `null` as an empty value.
+
+Without a file the request is JSON as usual. A `null` you put in a `Map` is sent as `null`.
+
+```java
+client.webinars().updateRegistration(Map.of(
+        "room", room,
+        "mode", "page",
+        "capacity", 200,
+        "questions", List.of(Map.of("label", "Company", "type", "text", "required", true)),
+        "price", Map.of("amount", 25, "currency", "usd"),
+        "banner", Path.of("banner.png")));
+
+String csv = client.webinars().exportRegistrants(Map.of("room", room));
+client.webinars().addParticipant(Map.of("room", room, "name", "Pat Lee", "role", "panelist",
+        "email", "pat@example.com"));
+```
+
+**Presentation mode, share audio, share video.** `scheduleMeeting`, `editMeeting` and `editPersonalMeeting` take
+optional `presentation_mode`, `share_audio` and `share_video` (`1` on, `0` off). They are sent only when you set
+them:
+
+- Left out on schedule, the option is on.
+- Left out on edit, the saved value is kept.
+
+The server also accepts them as `meeting_settings` keys (`PRESENTATION_MODE`, `SHARE_AUDIO`, `SHARE_VIDEO`) or as
+`options[]` entries; the first one sent wins. `ScheduleMeetingType` and `EditMeeting` have `setPresentationMode`,
+`setShareAudio` and `setShareVideo` (`Integer`, `null` = not sent). `viewMeeting` and `personalRoom` return them in
+`meeting.settings`, and `getAvailableFeatures` lists them. They need the Meet Hour portal release that added them;
+an older server ignores them.
+
+```java
+client.meetings().scheduleMeeting(Map.of(
+        "meeting_name", "Town hall", "passcode", "123456", "meeting_date", "30-12-2026",
+        "meeting_time", "10:00", "meeting_meridiem", "AM", "duration_hr", 1, "duration_min", 0,
+        "timezone", "UTC", "presentation_mode", 1, "share_audio", 1, "share_video", 0));
+```
+
+#### `auth()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `login` | POST | `/oauth/token` | `client_id`, `client_secret`, `username`, `password` | no |
+| `refreshToken` | POST | `/oauth/token` | `client_id`, `client_secret`, `refresh_token` | no |
+| `forgotPassword` | POST | `/api/v1.2/forgotpassword` | `client_id`, `client_secret`, `email` | no |
+
+#### `meetings()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `generateJwt` | POST | `/api/v1.2/getjwt` | `meeting_id` | yes |
+| `upcomingMeetings` | POST | `/api/v1.2/meeting/upcomingmeetings` | — | yes |
+| `completedMeetings` | POST | `/api/v1.2/meeting/completedmeetings` | — | yes |
+| `missedMeetings` | POST | `/api/v1.2/meeting/missedmeetings` | — | yes |
+| `personalRoom` | POST | `/api/v1.2/meeting/personalroom` | — | yes |
+| `deleteMeeting` | POST | `/api/v1.2/meeting/deletemeeting` | `meeting_id` | yes |
+| `removeAttendee` | POST | `/api/v1.2/meeting/removeAttendeeMeeting` | `id` | yes |
+| `scheduleMeeting` | POST | `/api/v1.2/meeting/schedulemeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_meridiem`, `meeting_name`, `meeting_time`, `passcode`, `timezone` | yes |
+| `editMeeting` | POST | `/api/v1.2/meeting/editmeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `timezone` | yes |
+| `viewMeeting` | POST | `/api/v1.2/meeting/viewmeeting` | `meeting_id` | yes |
+| `archiveMeeting` | POST | `/api/v1.2/meeting/archivemeeting` | `id` or `meeting_id` | yes |
+| `archivedMeetings` | POST | `/api/v1.2/meeting/archivmeetinglist` | — | yes |
+| `editPersonalMeeting` | POST | `/api/v1.2/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` | yes |
+| `cancelMeeting` | POST | `/api/v1.2/meeting/cancelmeeting` | `meeting_id` | yes |
+| `updateOccurrence` | POST | `/api/v1.2/meeting/update-occurrence` | `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `occurrence_id`, `timezone` | yes |
+| `deleteOccurrence` | POST | `/api/v1.2/meeting/delete-meeting-occurrence` | — | yes |
+| `changeMeetingSubscription` | POST | `/api/v1.2/meeting/changeSubscription` | `meeting_id`, `subscription_id` | yes |
+| `addParticipants` | POST | `/api/v1.2/meeting/add-participants-to-meeting` | `meeting_id`, `participants` | yes |
+
+#### `account()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `getUserDetailsFromToken` | GET | `/api/v1.2/userdetails` | — | yes |
+| `getDashboard` | POST | `/api/v1.2/customer/dashboard` | — | yes |
+| `changePassword` | POST | `/api/v1.2/customer/changepassword` | `connewpwd`, `cpwd`, `newpwd` | yes |
+| `editProfile` | POST | `/api/v1.2/customer/editprofile` | `email`, `mobile`, `name` | yes |
+| `getUserDetails` | POST | `/api/v1.2/customer/user_details` | — | yes |
+| `setThemeMode` | POST | `/api/v1.2/customer/theme_mode` | `theme_mode` | yes |
+| `getParallelMeetings` | POST | `/api/v1.2/customer/parallelmeeting` | — | yes |
+| `getCurrentSubscriptionFeatures` | POST | `/api/v1.2/customer/currentSubscriptionFeatures` | — | yes |
+| `convertToFreeAccount` | POST | `/api/v1.2/customer/convert_to_free_account` | — | yes |
+| `getAvailableFeatures` | POST | `/api/v1.2/customer/available_features` | — | yes |
+| `deleteAccount` | POST | `/api/v1.2/customer/delete_account` | `email` | yes |
+| `saveLanguagePreference` | POST | `/api/v1.2/customer/save_language_preference` | `language` | yes |
+| `getLanguages` | POST | `/api/v1.2/customer/getLanguages` | — | yes |
+| `saveVoiceClonePreference` | POST | `/api/v1.2/customer/saveVoiceClonepreference` | `voiceClone` | yes |
+
+#### `utility()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `getCountries` | POST | `/api/v1.2/getCountrylist` | — | yes |
+| `getTimezones` | POST | `/api/v1.2/getTimezone` | — | yes |
+
+#### `contacts()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `addContact` | POST | `/api/v1.2/customer/addcontact` | `email`, `firstname` | yes |
+| `editContact` | POST | `/api/v1.2/customer/editcontact` | `contact_id`, `email`, `firstname` | yes |
+| `deleteContact` | POST | `/api/v1.2/customer/deletecontact` | `contact_id` | yes |
+| `addGroup` | POST | `/api/v1.2/customer/addgroup` | `name` | yes |
+| `editGroup` | POST | `/api/v1.2/customer/editgroup` | `group_id`, `name` | yes |
+| `deleteGroup` | POST | `/api/v1.2/customer/deletegroup` | `group_id` | yes |
+| `listGroups` | POST | `/api/v1.2/customer/groups` | — | yes |
+| `listContacts` | POST | `/api/v1.2/customer/contacts` | — | yes |
+| `addContactToGroup` | POST | `/api/v1.2/customer/addcontacttogroup` | `contact_id`, `group_id` | yes |
+| `listGroupContacts` | POST | `/api/v1.2/customer/groupcontacts` | `group_id` | yes |
+| `searchContacts` | POST | `/api/v1.2/meeting/getContactSearch` | `search_string` | yes |
+| `addContactsToGroup` | POST | `/api/v1.2/customer/addmultiplecontactstogroup` | `contact_id`, `group_id` | yes |
+| `removeContactsFromGroup` | POST | `/api/v1.2/customer/removemultiplecontactsfromgroup` | `contact_id`, `group_id` | yes |
+| `importGroupContacts` | POST | `/api/v1.2/customer/importgroupcontacts` | `group_id` | yes |
+| `copyContacts` | POST | `/api/v1.2/customer/copymultiplecontacts` | — | yes |
+| `moveContacts` | POST | `/api/v1.2/customer/movemultiplecontacts` | — | yes |
+| `assignContacts` | POST | `/api/v1.2/customer/assign_contacts` | — | yes |
+
+#### `hosts()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `addHost` | POST | `/api/v1.2/customer/addhost` | `subscription_id`, `usercontact_id` | yes |
+| `editHost` | POST | `/api/v1.2/customer/edithost` | `host_id`, `usercontact_id` | yes |
+| `deleteHost` | POST | `/api/v1.2/customer/deletehost` | `host_id` | yes |
+| `listHosts` | POST | `/api/v1.2/customer/hosts` | — | yes |
+| `listHostPermissions` | POST | `/api/v1.2/customer/hostpermissions` | — | yes |
+| `saveHostPermissions` | POST | `/api/v1.2/customer/savehostpermissions` | `host_id` | yes |
+| `getHostPermissions` | POST | `/api/v1.2/customer/gethostpermissions` | `host_id` | yes |
+
+#### `subscriptions()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `mySubscription` | POST | `/api/v1.2/subscription/mysubscription` | — | yes |
+| `cancelSubscription` | POST | `/api/v1.2/subscription/cancelSubscription` | — | yes |
+| `resumeSubscription` | POST | `/api/v1.2/subscription/resumeSubscription` | — | yes |
+| `refundPreview` | POST | `/api/v1.2/subscription/refundPreview` | — | yes |
+| `pauseSubscription` | POST | `/api/v1.2/subscription/pauseSubscription` | `months` | yes |
+| `cancelScheduledChange` | POST | `/api/v1.2/subscription/cancelScheduledChange` | — | yes |
+| `updateLicenceQuantity` | POST | `/api/v1.2/subscription/updateLicenceQty` | — | yes |
+| `updateSubscription` | POST | `/api/v1.2/subscription/updateSubscription` | — | yes |
+| `listUserSubscriptions` | POST | `/api/v1.2/customer/list_user_subcriptions` | — | yes |
+| `switchSubscription` | POST | `/api/v1.2/customer/switch-subscription` | `subscription_id` | yes |
+| `defaultSubscriptionMeetingInvitation` | POST | `/api/v1.2/customer/default-subscription-meeting-invitation` | `subscription_id` | yes |
+
+#### `notifications()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `saveNotificationSettings` | POST | `/api/v1.2/customer/notifications` | `email_notification`, `participant_notify_email`, `push_notification`, `sms_notification` | yes |
+| `notificationCentre` | POST | `/api/v1.2/customer/notification_centre` | — | yes |
+| `markNotificationsRead` | POST | `/api/v1.2/customer/notification_centre/read` | `ids` | yes |
+| `registerDevice` | POST | `/api/v1.2/customer/notification_centre/device` | `token` | yes |
+
+#### `storage()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `saveLiveStreamSettings` | POST | `/api/v1.2/customer/savelivestreamsettings` | — | yes |
+| `saveDefaultLiveStreamSettings` | POST | `/api/v1.2/customer/default_livestream_settings` | — | yes |
+| `saveDropboxToken` | POST | `/api/v1.2/customer/savedropboxtoken` | `dropbox_token`, `expires`, `meeting_id`, `refresh_token` | yes |
+| `saveOneDriveToken` | POST | `/api/v1.2/customer/saveonedrivetoken` | `expires_in`, `meeting_id`, `onedrive_token`, `refresh_token` | yes |
+| `saveDefaultStorage` | POST | `/api/v1.2/customer/save_default_storage` | `default_recording_storage` | yes |
+| `oneDriveAuth` | POST | `/api/v1.2/customer/onedriveauth` | `code`, `code_verifier`, `grant_type`, `redirect_uri`, `refresh_token` | yes |
+| `logoutCloudProviders` | POST | `/api/v1.2/customer/logoutCloudProviders` | `provider` | yes |
+
+#### `recordings()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `listRecordings` | POST | `/api/v1.2/customer/videorecordinglist` | — | yes |
+| `deleteRecording` | POST | `/api/v1.2/customer/deleterecording` | `recording_id` | yes |
+| `getRecording` | POST | `/api/v1.2/customer/getsinglerecording` | `recording_id` | yes |
+| `listTranscriptions` | POST | `/api/v1.2/customer/transcriptionslist` | — | yes |
+| `viewTranscription` | POST | `/api/v1.2/customer/viewtranscription` | `transcription_id` | yes |
+| `getTranscriptionQuota` | POST | `/api/v1.2/customer/transcriptionquota` | — | yes |
+
+#### `analytics()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `listAnalytics` | POST | `/api/v1.2/customer/analytics` | — | yes |
+| `usageAnalytics` | POST | `/api/v1.2/customer/usage_analytics` | — | yes |
+| `meetingAnalytics` | POST | `/api/v1.2/customer/meeting_analytics` | `meeting_id` | yes |
+| `meetingFeedback` | POST | `/api/v1.2/customer/meeting_feedback` | — | yes |
+| `meetingAnalyticsV13` | POST | `/api/v1.3/customer/meeting_analytics` | `meeting_id` | yes |
+
+#### `webinars()`
+
+| Method | HTTP | Path | Required fields | Auth |
+|---|---|---|---|---|
+| `scheduleWebinar` | POST | `/api/v1.2/webinar/schedule` | `startAt`, `endAt` | yes |
+| `viewWebinar` | POST | `/api/v1.2/webinar/view` | `room` | yes |
+| `listWebinars` | POST | `/api/v1.2/webinar/list` | — | yes |
+| `deleteWebinar` | POST | `/api/v1.2/webinar/delete` | `room` | yes |
+| `webinarToken` | POST | `/api/v1.2/webinar/token` | `room` | yes |
+| `createRegistrant` | POST | `/api/v1.2/webinar/registrants/create` | `room`, `email`, `first_name` | yes |
+| `listRegistrants` | POST | `/api/v1.2/webinar/registrants/list` | `room` | yes |
+| `viewRegistration` | POST | `/api/v1.2/webinar/registration/view` | — | yes |
+| `updateRegistration` (file: `banner`) | POST | `/api/v1.2/webinar/registration/update` | — | yes |
+| `uploadRegistrationMedia` (file: `file`) | POST | `/api/v1.2/webinar/registration/media` | `kind`, `file` | yes |
+| `viewRegistrant` | POST | `/api/v1.2/webinar/registrants/view` | — | yes |
+| `deleteRegistrants` | POST | `/api/v1.2/webinar/registrants/delete` | — | yes |
+| `resendRegistrantEmail` | POST | `/api/v1.2/webinar/registrants/resend` | — | yes |
+| `importRegistrants` | POST | `/api/v1.2/webinar/registrants/import` | — | yes |
+| `exportRegistrants` → `String` (CSV) | POST | `/api/v1.2/webinar/registrants/export` | — | yes |
+| `listWebinarPayments` | POST | `/api/v1.2/webinar/payments/list` | — | yes |
+| `listParticipants` | POST | `/api/v1.2/webinar/participants/list` | — | yes |
+| `addParticipant` | POST | `/api/v1.2/webinar/participants/add` | `name`, `role` | yes |
+| `updateParticipant` | POST | `/api/v1.2/webinar/participants/update` | — | yes |
+| `removeParticipant` | POST | `/api/v1.2/webinar/participants/remove` | — | yes |
+
+## Upgrading from 1.0.x
+
+`ApiServices` and the request types in `go.meethour.io.javasdk.types` still work, and are now deprecated. They keep
+their old behaviour (a static base URL and `String` responses, also for HTTP errors). On a network error, a timeout
+(30 s to connect, 60 s for the response) or an interrupt they now throw `MeetHourNetworkException` instead of
+returning `null`. The request types can be passed straight to the new methods. `EditMeeting`,
+`CompletedMeetings` and `ScheduleMeetingType` have a chainable setter for each optional field, and
+`new ArchiveMeetings(meetingId)` archives by the meeting's `meeting_id`.
+
+| 1.0.x (`ApiServices`) | 1.1.0 (`MeetHourClient`) |
+|---|---|
+| `login(LoginType)` | `auth().login(...)` or `login(username, password)` |
+| `refreshtoken(RefreshToken)` | `auth().refreshToken(...)` or `refreshToken()` |
+| `addcontact(AddContactType, token)` | `contacts().addContact(...)` |
+| `contacts(ContactsType, token)` | `contacts().listContacts(...)` |
+| `editcontact(EditContactType, token)` | `contacts().editContact(...)` |
+| `schedulemeeting(ScheduleMeetingType, token)` | `meetings().scheduleMeeting(...)` |
+| `editmeeting(EditMeeting, token)` | `meetings().editMeeting(...)` |
+| `generatejwt(GenerateJwt, token)` | `meetings().generateJwt(...)` |
+| `upcomingmeeting(UpcomingMeetings, token)` | `meetings().upcomingMeetings(...)` |
+| `completedmeeting(CompletedMeetings, token)` | `meetings().completedMeetings(...)` |
+| `missedmeeting(MissedMeetings, token)` | `meetings().missedMeetings(...)` |
+| `archivemeetings(ArchiveMeetings, token)` | `meetings().archiveMeeting(...)` |
+| `viewmeeting(ViewMeeting, token)` | `meetings().viewMeeting(...)` |
+| `recordingList(RecordingsList, token)` | `recordings().listRecordings(...)` |
+| `timeZone(TimeZone, token)` | `utility().getTimezones(...)` |
+| `userdetails(UserDetails, token)` | `account().getUserDetails(...)` |
+
+```java
+// 1.0.x
+String json = new ApiServices().schedulemeeting(meeting, accessToken);
+// 1.1.0
+JsonObject res = MeetHourClient.builder().accessToken(accessToken).build().meetings().scheduleMeeting(meeting);
+```
+
+### Legacy `ApiServices` example (deprecated)
+
+Kept for reference; new code should use `MeetHourClient` as above.
+
 Provide your credentials in the constructor of Login object and hit the login api to get your access token. Which will further be used for making rest of the api calls.
 ```
 <%@ page import="go.meethour.io.javasdk.services.ApiServices"%>
@@ -179,143 +598,6 @@ String JwtToken = jwtresponses.getString("jwt");
 </html>
 
 ```
-### API End Points Supported
-Important points:
-=> Instead of '{version}', you to pass our latest version whenever you call the given functions. Currently we are using v1.2 Same version applies to the below calls.
-=> In the token section, you need to pass the received access token which is received when login api is hit, for making further api calls.
-=> You can make API calls by passing required properties in the constructor. But, to meet special requirements you can set rest of the properties directly, according to your need. For more details go to https://docs.v-empower.com/docs/MeetHour-API then click on APIS section to get all the information related to each api call.
-
-1. To Get Access Token Endpoint : => https://docs.v-empower.com/docs/MeetHour-API/a44a7d7669f91-user-login-get-access-token
-   ```
-        import go.meethour.io.javasdk.types.LoginType;
-        LoginType loginDetails = new LoginType(CLIENT_ID,CLIENT_SECRET, GRANT_TYPE,EMAIL, PASSWORD); # pass values
-        ApiServices apiServices = new ApiServices();
-        String login_response = apiServices.login(loginDetails);
-        System.out.println(login_response);
-   ```
-   => You have to pass respective values in the argument section. Hence, to get desired response.
-2. To schedule a meeting: => https://docs.v-empower.com/docs/MeetHour-API/2de4b757a6312-meeting-schedule-meeting
-   ```
-       import go.meethour.io.javasdk.types.ScheduleMeetingType;
-        ScheduleMeetingType meeting = new ScheduleMeetingType(meeting_name, passcode, meeting_time, meeting_meridiem,meeting_date, timezone, 1, 1,  null,null,null); #pass value
-        ApiServices apiServices = new ApiServices();
-        String schedule_meeting_response = apiServices.schedulemeeting(meeting, access_token);
-        System.out.println(schedule_meeting_response);
-   ```
-3. To Generate JWT Token Endpoint => https://docs.v-empower.com/docs/MeetHour-API/b7e3d0ab3906f-generate-jwt
-   ```
-        import go.meethour.io.javasdk.types.GenerateJwt;
-        GenerateJwt jwt = new GenerateJwt(meeting_id); # pass values
-        ApiServices apiServices = new ApiServices();
-        String schedule_meeting_response = apiServices.schedulemeeting(meeting, access_token);
-        String generate_jwt_response = apiServices.generatejwt(jwt, access_token);
-        System.out.println(generate_jwt_response);
-   ```
-4. To fetch User Details: => https://docs.v-empower.com/docs/MeetHour-API/ff9d0e37d9191-user-details
-   ```
-        import go.meethour.io.javasdk.types.UserDetails;
-        UserDetails user = new UserDetails();
-        ApiServices apiServices = new ApiServices();
-        String user_details_response = apiServices.userdetails(user, access_token);
-        System.out.println(user_details_response);
-   ```
-5. To fetch access Token using Refresh Token: => https://docs.v-empower.com/docs/MeetHour-API/d851be1af9804-get-access-token-using-refresh-token
-```
-        import go.meethour.io.javasdk.types.RefreshToken;
-        ApiServices apiServices = new ApiServices();
-        RefreshToken refresh = new RefreshToken(CLIENT_ID,CLIENT_SECRET,refresh_token,access_token); #pass values
-        String refresh_token_response = apiServices.refreshtoken(refresh);
-        System.out.println(refresh_token_response);
-```
-6. To add a contact in Meet Hour database: => https://docs.v-empower.com/docs/MeetHour-API/bd1e416413e8c-add-contact
-```
-        import go.meethour.io.javasdk.types.AddContactType;
-        AddContactType contactDetails = new AddContactType(EMAIL,Fristname,lastname,phone,country_code,Image,true); #pass values
-        ApiServices apiServices = new ApiServices();
-        String add_contact_response = apiServices.addcontact(contactDetails, access_token);
-        System.out.println(add_contact_response)
-```
-7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
-   ```
-        import go.meethour.io.javasdk.types.TimeZone;
-        TimeZone time = new TimeZone();
-        ApiServices apiServices = new ApiServices();
-        String timeZone_response = apiServices.timeZone(time, access_token);
-        System.out.println(timeZone_response)
-   ```
-8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
-   ```
-        import go.meethour.io.javasdk.types.ContactsType;
-        ContactsType contactObjects = new ContactsType(null, null, null);
-        ApiServices apiServices = new ApiServices();
-        String contacts_response = apiServices.contacts(contactObjects, access_token);
-        System.out.println(contacts_response)
-   ```
-9. To make changes in the existing contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
-   ````
-        import go.meethour.io.javasdk.types.EditContactType;
-        EditContactType contacts = new EditContactType(id,country_code,EMAIL, Firstname,lastname,Image,true,phone) # pass values
-        ApiServices apiServices = new ApiServices();
-        String edit_contacts_response = apiServices.editcontact(contacts, access_token);
-        System.out.println(edit_contacts_response)
-   ````
-10. To get Upcoming Meetings: => https://docs.v-empower.com/docs/MeetHour-API/31df88388416d-upcoming-meetings
-    ```
-        import go.meethour.io.javasdk.types.UpcomingMeetings;
-        UpcomingMeetings upcomingmeeting = new UpcomingMeetings(null, null, null);
-        ApiServices apiServices = new ApiServices();
-        String upcoming_meetings_response = apiServices.upcomingmeeting(upcomingmeeting, access_token);
-        System.out.println(upcoming_meetings_response)
-    ```
-11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
-    ```
-        import go.meethour.io.javasdk.types.ArchiveMeetings;
-        ArchiveMeetings archive = new ArchiveMeetings(id);  # pass values
-        ApiServices apiServices = new ApiServices();
-        String ArchiveMeeting_response = apiServices.archivemeetings(archive, access_token);
-        System.out.println(ArchiveMeeting_response);
-    ```
-12. To get the details of a missed meeting: => https://docs.v-empower.com/docs/MeetHour-API/92998e2dda102-missed-meetings
-    ```
-        import go.meethour.io.javasdk.types.MissedMeetings;
-        MissedMeetings missed = new MissedMeetings(null, null, null);
-        ApiServices apiServices = new ApiServices();
-        String missed_meetings_response = apiServices.missedmeeting(missed, access_token);
-        System.out.println(missed_meetings_response)
-    ```
-13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
-    ```
-        import go.meethour.io.javasdk.types.CompletedMeetings;
-        CompletedMeetings completedmeeting = new CompletedMeetings();
-        ApiServices apiServices = new ApiServices();
-        String completed_meetings_response = apiServices.completedmeeting(completedmeeting, access_token);
-        System.out.println(completed_meetings_response);
-    ```
-14. To edit an existing meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
-    ```
-        import go.meethour.io.javasdk.types.EditMeeting;
-        EditMeeting editmeeting = new EditMeeting(meeting_id);  # pass values
-        ApiServices apiServices = new ApiServices();
-        String edit_meeting_response = apiServices.editmeeting(editmeeting, access_token);
-        System.out.println(edit_meeting_response)
-    ```
-15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
-    ```
-        import go.meethour.io.javasdk.types.ViewMeeting;
-        ViewMeeting view = new ViewMeeting(meeting_id);  # pass values
-        ApiServices apiServices = new ApiServices();
-        String view_meetings_response = apiServices.viewmeeting(view, access_token);
-        System.out.println(view_meetings_response)
-    ```
-16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
-    ```
-        import go.meethour.io.javasdk.types.RecordingsList;
-        RecordingsList record = new RecordingsList("Local", 0, 0);  # pass values
-        ApiServices apiServices = new ApiServices();
-        String recordings_list_response = apiServices.recordingList(record, access_token); # storage location
-        System.out.println(recordings_list_response)
-    ```
-
 ### Join Meeting via Javascript SDK
 
 ```
@@ -1033,12 +1315,17 @@ api.invite([ {...}, {...}, {...} ]).then(() => {
 });
 ```
 
-## Continous integration
 
-### GitHub Actions
+## Running the tests
 
-Tests are run whenever there is a commit, see `.github/workflows/test.py` for details.
+```bash
+./mvnw test
+```
 
-### Code coverage
+The Maven Wrapper downloads Maven 3.9.16, which the build plugins need (Maven 3.9 or later also works). CI runs
+`./mvnw verify` on JDK 11, 17, 21, 25 and 27 (`.github/workflows/test.yml`).
 
-Enable code coverage reporting to [Codecov](https://codecov.io/) by creating a secret with name `CODECOV_TOKEN` in your repository settings (Settings -> Secrets -> New sectret) and value set to the token created by Codecov.
+The unit tests use a local mock server and need no credentials. The live smoke test (`LiveSmokeTest`) runs only when
+`MEETHOUR_CLIENT_ID`, `MEETHOUR_CLIENT_SECRET`, `MEETHOUR_USERNAME` and `MEETHOUR_PASSWORD` (and optionally
+`MEETHOUR_BASE_URL`) are set in the environment or in a `.env` file at the project root. `.env` is git-ignored; never
+commit credentials. The smoke test makes read-only calls only.

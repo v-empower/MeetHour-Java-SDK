@@ -46,6 +46,7 @@ public class EditMeeting {
     private Integer presentationMode;
     private Integer shareAudio;
     private Integer shareVideo;
+    private String videoQuality;
     private String defaultRecordingStorage;
     private Integer sendCalendarInvite;
 
@@ -304,6 +305,21 @@ public class EditMeeting {
     }
 
     /**
+     * Optional. Video quality for this meeting: "auto", "1080" (Full HD), "2160" (Ultra HD / 4K), or "" for the
+     * account's Config Settings. Not set (null): not sent (the meeting keeps its saved value). 1080 / 2160 need the meeting owner's plan
+     * (Developer, Webinar, Enterprise, Enterprise Self Host) or exclusive access, otherwise the API answers code
+     * 1151; an unknown value answers 1152.
+     */
+    public EditMeeting setVideoQuality(String videoQuality) {
+        this.videoQuality = videoQuality;
+        return this;
+    }
+
+    public String getVideoQuality() {
+        return videoQuality;
+    }
+
+    /**
      * Weekday for a weekly recurring meeting. The API takes an array, so it is sent as a one-item array.
      */
     public EditMeeting setWeeklyWeekDays(Integer weeklyWeekDays) {
@@ -421,6 +437,8 @@ public class EditMeeting {
             editMeeting.put("share_audio", shareAudio);
         if (shareVideo != null)
             editMeeting.put("share_video", shareVideo);
+        if (videoQuality != null)
+            editMeeting.put("video_quality", videoQuality);
         if (weeklyWeekDays != null)
             editMeeting.put("weeklyWeekDays", java.util.Collections.singletonList(weeklyWeekDays));
         if (monthlyBy != null)

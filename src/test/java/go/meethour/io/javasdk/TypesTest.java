@@ -117,4 +117,17 @@ public class TypesTest {
         assertFalse(body.has("endDateTime"));
         assertEquals("Plan", body.getString("meeting_agenda"));
     }
+
+    @Test
+    public void videoQualityIsSentOnlyWhenSet() {
+        ScheduleMeetingType schedule = new ScheduleMeetingType("Sync", "123456", "10:00", "AM", "24-12-2026",
+                "Asia/Kolkata", 1, 0, null, null, null);
+        assertFalse(new JSONObject(schedule.prepare()).has("video_quality"));
+        assertEquals("1080", new JSONObject(schedule.setVideoQuality("1080").prepare()).getString("video_quality"));
+
+        EditMeeting edit = new EditMeeting("MH123");
+        assertFalse(new JSONObject(edit.prepare()).has("video_quality"));
+        // "" (the account's Config Settings) is a value, so it is sent.
+        assertEquals("", new JSONObject(edit.setVideoQuality("").prepare()).getString("video_quality"));
+    }
 }

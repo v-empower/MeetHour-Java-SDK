@@ -1,5 +1,6 @@
 # MeetHour-Java-SDK
-![Alt text](logo.png)
+
+![Meet Hour](https://raw.githubusercontent.com/v-empower/MeetHour-Java-SDK/master/logo.png)
 
 [Meet Hour - 100% free video conference solution](https://meethour.io)
 Meet Hour is 100% free video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
@@ -19,7 +20,10 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
     2. Android - https://bit.ly/2U239ll
     3. iOS - https://apple.co/3k8Rpbn
 
-![Alt text](screenshot.png)
+![Meet Hour Core Java example on this SDK](https://raw.githubusercontent.com/v-empower/MeetHour-Java-SDK/master/screenshot.png)
+
+The [Core Java example](https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/Core-Java) built on
+this SDK, run against sample data.
 
 # MeetHour API Documentation
 
@@ -31,11 +35,10 @@ Meet Hour is 100% free video conference solution with End to End Encrypted and m
 2. Then go to the Developer menu and keep your client ID, client secret and API key ready for this SDK.
 3. Java 8 or later, or Android 7.0 (API 24) or later.
 
-## Meet Hour Java Example
+## Meet Hour Java Examples
 
-```
-    https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/Core-Java
-```
+- Core Java (Servlets and JSP): https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/Core-Java
+- Spring Boot: https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Web/Java/SpringBoot
 
 ## Maven Repo
 
@@ -64,6 +67,14 @@ optional `java.net.http` transport is compiled for Java 11. On Android, see [And
     <url>https://repo.meethour.io/maven/releases/</url>
   </repository>
 </repositories>
+```
+
+Until 1.1.0 is published to the Meet Hour repository, install it into your local Maven repository from the master
+branch (Maven then finds it in `~/.m2`):
+
+```bash
+git clone -b master https://github.com/v-empower/MeetHour-Java-SDK.git
+cd MeetHour-Java-SDK && ./mvnw -DskipTests install
 ```
 
 Do not add `<scope>test</scope>`: the SDK is needed at run time. Maven pulls in Gson and org.json from the SDK's POM.
